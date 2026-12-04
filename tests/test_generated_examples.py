@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 import render_models
 
 ROOT = Path(__file__).resolve().parents[1]
