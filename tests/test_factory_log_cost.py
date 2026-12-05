@@ -620,7 +620,7 @@ def test_cost_report_cli_since_ts_drops_older_turns(monkeypatch, tmp_path, capsy
            "cache_write_5m": 0, "cache_write_1h": 0}
     new = dict(old, ts=2_000.0, session_id="new")
     log.write_text(json.dumps(old) + "\n" + json.dumps(new) + "\n")
-    monkeypatch.setattr(factory_log, "read_log", lambda: [json.loads(l) for l in log.read_text().splitlines()])
+    monkeypatch.setattr(factory_log, "read_log", lambda: [json.loads(line) for line in log.read_text().splitlines()])
     assert factory_log.main(["cost-report", "--repo", "r", "--since-ts", "1500", "--format", "json"]) == 0
     rep = json.loads(capsys.readouterr().out)
     assert rep["turns"] == 1 and rep["cost_usd"] == pytest.approx(25.0)
