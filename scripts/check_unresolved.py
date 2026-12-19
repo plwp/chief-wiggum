@@ -15,6 +15,11 @@ Unknowns must gate dependent work, not silently propagate into implementation.
 /implement-wave runs it before each wave and gates tickets whose artifacts
 carry markers.
 
+JSON markers use the nearest ticket-bearing provenance (a field or operation
+can override its entity's owners). Root provenance describes the whole model;
+it applies to root strings, not unowned nested objects. Unattributed markers
+remain findings and keep the scan nonzero, without inventing blocked tickets.
+
 CLI:
     python3 scripts/check_unresolved.py <epic-dir-or-file> [...] [--format text|json]
 
@@ -54,6 +59,10 @@ MARKER_RE = re.compile(
 )
 
 SCANNED_SUFFIXES = {".json", ".md"}
+TICKET_REF_RE = re.compile(
+    r"(?P<ticket>#?\d+|(?:gh:)?[\w.-]+/[\w.-]+#\d+|local:docs/issues/\d+\.md)"
+    r"(?:\s+AC-\d+)?$"
+)
 
 
 @dataclass
@@ -102,18 +111,36 @@ class ScanReport:
         return {"files_scanned": self.files_scanned, "files_unparsed": len(self.unparsed)}
 
 
-def _provenance_tickets(ancestors: list) -> list[str]:
-    """Collect ticket refs from derived_from blocks on the value or its ancestors."""
-    tickets: list[str] = []
-    for node in ancestors:
+def _ticket_ref(ref: str) -> str | None:
+    """Strip an AC suffix for gating; a bare AC id does not identify a ticket."""
+    match = TICKET_REF_RE.fullmatch(ref.strip())
+    return match.group("ticket") if match else None
+
+
+def _provenance_tickets(ancestors: list, root=None, provenance_entry=None) -> list[str]:
+    """Use the closest ticket provenance, retaining AC refs for the report.
+
+    Model-level provenance must not claim otherwise unowned nested objects.
+    A marker directly on the root still uses that root's provenance.
+    """
+    scoped = ancestors[1:] if len(ancestors) > 1 and ancestors[0] is root else ancestors
+    for node in reversed(scoped):
         if not isinstance(node, dict):
             continue
-        for prov in node.get("derived_from", []) or []:
+        tickets: list[str] = []
+        # The marker may itself be in a provenance entry's description.
+        provenance = [node] if node is provenance_entry else node.get("derived_from", []) or []
+        for prov in provenance:
             if isinstance(prov, dict) and prov.get("type") in ("ticket", "acceptance_criterion"):
                 ref = str(prov.get("ref", ""))
-                if ref and ref not in tickets:
+                # Explicit ticket refs must reach inventory validation, even
+                # when malformed. Only AC provenance needs a ticket prefix;
+                # a bare AC id inherits ownership from its enclosing object.
+                if (prov.get("type") == "ticket" or _ticket_ref(ref)) and ref not in tickets:
                     tickets.append(ref)
-    return tickets
+        if tickets:
+            return tickets
+    return []
 
 
 def scan_json(path: Path, unparsed: list[dict] | None = None) -> list[Finding]:
@@ -130,13 +157,17 @@ def scan_json(path: Path, unparsed: list[dict] | None = None) -> list[Finding]:
 
     findings: list[Finding] = []
 
-    def walk(node, json_path: str, ancestors: list) -> None:
+    def walk(node, json_path: str, ancestors: list, provenance_entry=None) -> None:
         if isinstance(node, dict):
             for key, value in node.items():
-                walk(value, f"{json_path}.{key}", ancestors + [node])
+                if key == "derived_from" and isinstance(value, list):
+                    for i, entry in enumerate(value):
+                        walk(entry, f"{json_path}.{key}[{i}]", ancestors + [node], entry)
+                else:
+                    walk(value, f"{json_path}.{key}", ancestors + [node], provenance_entry)
         elif isinstance(node, list):
             for i, item in enumerate(node):
-                walk(item, f"{json_path}[{i}]", ancestors)
+                walk(item, f"{json_path}[{i}]", ancestors, provenance_entry)
         elif isinstance(node, str):
             match = MARKER_RE.search(node)
             if match:
@@ -145,7 +176,7 @@ def scan_json(path: Path, unparsed: list[dict] | None = None) -> list[Finding]:
                     location=json_path.lstrip("."),
                     marker=match.group(0),
                     text=node.strip()[:200],
-                    tickets=_provenance_tickets(ancestors),
+                    tickets=_provenance_tickets(ancestors, data, provenance_entry),
                 ))
 
     walk(data, "", [])
@@ -209,7 +240,9 @@ def scan_report(targets: list[Path]) -> ScanReport:
 def blocked_tickets(findings: list[Finding]) -> dict[str, int]:
     counts: dict[str, int] = {}
     for f in findings:
-        for ticket in f.tickets:
+        # One unknown blocks a ticket once, even if several ACs cite it.
+        # Retain unknown ticket refs so inventory can fail closed on them.
+        for ticket in dict.fromkeys(_ticket_ref(ref) or ref for ref in f.tickets):
             counts[ticket] = counts.get(ticket, 0) + 1
     return counts
 
@@ -237,6 +270,7 @@ def main() -> int:
         print(json.dumps({
             "findings": [asdict(f) for f in findings],
             "blocked_tickets": blocked,
+            "unattributed": [asdict(f) for f in findings if not f.tickets],
             "count": len(findings),
             # #289: the outcome and its denominator travel with the findings,
             # so a zero count is never ambiguous about WHY it is zero.
@@ -263,7 +297,7 @@ def main() -> int:
         else:
             print(f"UNRESOLVED: {len(findings)} marker(s) found\n")
             for f in findings:
-                tickets = f" [blocks {', '.join(f.tickets)}]" if f.tickets else ""
+                tickets = f" [blocks {', '.join(f.tickets)}]" if f.tickets else " [unattributed]"
                 print(f"  {f.file} ({f.location}){tickets}")
                 print(f"    {f.marker}: {f.text}")
             if blocked:
