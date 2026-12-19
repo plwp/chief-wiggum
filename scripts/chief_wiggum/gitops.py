@@ -59,6 +59,16 @@ def worktree_root(repo: str | Path, *, runner: Runner = subprocess.run) -> Path:
     return Path(result.stdout.strip())
 
 
+def _git_common_dir(repo: Path, *, runner: Runner) -> Path:
+    result = _git(["rev-parse", "--git-common-dir"], repo, runner)
+    if result.returncode != 0 or not result.stdout.strip():
+        raise GitSafetyError(
+            f"cannot resolve common git directory: {(result.stderr or '').strip()}"
+        )
+    # Git may return a path relative to its cwd (not this process's cwd).
+    return (repo / result.stdout.strip()).resolve()
+
+
 def changed_files(
     repo: str | Path, base: str, *, runner: Runner = subprocess.run
 ) -> list[str]:
@@ -112,16 +122,20 @@ def assert_worktree(
     *,
     runner: Runner = subprocess.run,
 ) -> Path:
-    """Assert ``worktree`` is a real git worktree distinct from the main checkout.
+    """Assert ``worktree`` belongs to the main checkout's repo and is distinct.
 
     Returns the resolved worktree root. Raises if it resolves to the same path
-    as the main checkout (a sub-agent must never operate on the main checkout).
+    as the main checkout or their common git directories resolve differently.
     """
     wt_root = worktree_root(worktree, runner=runner).resolve()
     main_root = worktree_root(main_checkout, runner=runner).resolve()
     if wt_root == main_root:
         raise GitSafetyError(
             f"refusing to operate on the main checkout: worktree {wt_root} == main {main_root}"
+        )
+    if _git_common_dir(wt_root, runner=runner) != _git_common_dir(main_root, runner=runner):
+        raise GitSafetyError(
+            f"refusing to operate in a different repository: worktree {wt_root}, main {main_root}"
         )
     return wt_root
 
