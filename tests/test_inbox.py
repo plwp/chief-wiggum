@@ -1,5 +1,6 @@
 import email
 import email.policy
+import hashlib
 import imaplib
 import json
 import sys
@@ -526,7 +527,10 @@ def test_build_message_attaches_files(tmp_path):
     f = tmp_path / "scores.xlsx"
     f.write_bytes(b"PK\x03\x04fake")
     cfg = inbox.Config(user="u", from_addr="pat@example.com.au", name="Pat")
-    msg = inbox.build_message(cfg, ["a@example.com"], "Subj", "Body", attachments=[f])
+    registry = _registry(tmp_path, f.read_bytes())
+    msg = inbox.build_message(
+        cfg, ["a@example.com"], "Subj", "Body", attachments=[f], attach_registry=registry
+    )
     parts = [p for p in msg.iter_attachments()]
     assert [p.get_filename() for p in parts] == ["scores.xlsx"]
     assert (
@@ -535,3 +539,486 @@ def test_build_message_attaches_files(tmp_path):
     )
     assert parts[0].get_payload(decode=True) == b"PK\x03\x04fake"
     assert msg.get_body(preferencelist=("plain",)).get_content().strip() == "Body"
+
+
+# ---------------------------------------------------------------- mail reliability (synthetic mail only)
+
+
+def _registry(tmp_path, *contents):
+    path = tmp_path / "attachments.json"
+    path.write_text(json.dumps({"sha256": [hashlib.sha256(b).hexdigest() for b in contents]}))
+    return path
+
+
+def test_reply_to_address_is_independent_of_thread_parent():
+    msg = inbox.build_message(
+        _cfg(),
+        ["alice@example.org"],
+        "Re: Hello",
+        "thanks",
+        reply_to=_plain(),
+        reply_to_address="replies@example.net",
+    )
+    parsed = email.message_from_bytes(msg.as_bytes(), policy=email.policy.default)
+    assert parsed["Reply-To"] == "replies@example.net"
+    assert parsed["In-Reply-To"] == "<abc@ex>"
+
+
+@pytest.mark.parametrize(
+    "address", ["bad", "a@example.net\r\nBcc: b@example.net", "a@example.net, b@example.net"]
+)
+def test_reply_to_header_rejects_invalid_single_address(address):
+    with pytest.raises(SystemExit, match="address"):
+        inbox.build_message(_cfg(), ["a@example.net"], "s", "b", reply_to_address=address)
+
+
+def test_per_message_sender_uses_allowlist_without_changing_config():
+    cfg = _cfg()
+    msg = inbox.build_message(cfg, ["a@example.net"], "s", "b", from_addr="go@example.com.au")
+    assert email.utils.parseaddr(msg["From"])[1] == "go@example.com.au"
+    assert cfg.from_addr == "pat@example.com.au"
+
+
+@pytest.mark.parametrize("allowed", [None, [], ["pat@example.com.au"]])
+def test_per_message_sender_requires_explicit_allowlist(allowed):
+    with pytest.raises(SystemExit, match="send_as"):
+        inbox.build_message(
+            _cfg(send_as=allowed), ["a@example.net"], "s", "b", from_addr="other@example.net"
+        )
+
+
+@pytest.mark.parametrize(
+    "value, expected, one_click",
+    [
+        ("mailto:leave@example.net", "<mailto:leave@example.net>", False),
+        ("https://example.net/leave?id=1", "<https://example.net/leave?id=1>", True),
+        ("http://example.net/leave", "<http://example.net/leave>", False),
+        (
+            "<mailto:leave@example.net>, <https://example.net/leave>",
+            "<mailto:leave@example.net>, <https://example.net/leave>",
+            True,
+        ),
+    ],
+)
+def test_list_unsubscribe_headers(value, expected, one_click):
+    msg = inbox.build_message(_cfg(), ["a@example.net"], "s", "b", list_unsubscribe=value)
+    parsed = email.message_from_bytes(msg.as_bytes(), policy=email.policy.default)
+    assert parsed["List-Unsubscribe"] == expected
+    assert parsed["List-Unsubscribe-Post"] == ("List-Unsubscribe=One-Click" if one_click else None)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "mailto:leave@example.net\r\nBcc: b@example.net",
+        "javascript:alert(1)",
+        "https:///leave",
+        "<https://example.net/leave",
+        "mailto:",
+        "",
+    ],
+)
+def test_list_unsubscribe_rejects_invalid_targets(value):
+    with pytest.raises(SystemExit, match="unsubscribe"):
+        inbox.build_message(_cfg(), ["a@example.net"], "s", "b", list_unsubscribe=value)
+
+
+def test_long_unsubscribe_url_stays_a_literal_uri_on_the_wire():
+    url = "https://example.net/unsubscribe?token=" + "a" * 64
+    msg = inbox.build_message(_cfg(), ["a@example.net"], "s", "b", list_unsubscribe=url)
+    # Read the raw header, without RFC 2047 decoding that could hide a broken URI.
+    raw = email.message_from_bytes(msg.as_bytes(), policy=email.policy.compat32)
+    assert "".join(str(raw["List-Unsubscribe"]).split()) == f"<{url}>"
+    assert raw["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+
+
+def test_unsubscribe_list_folds_between_literal_targets():
+    targets = ["https://example.net/" + "a" * 974, "mailto:leave@example.net"]
+    msg = inbox.build_message(
+        _cfg(),
+        ["a@example.net"],
+        "s",
+        "b",
+        list_unsubscribe=", ".join(f"<{target}>" for target in targets),
+    )
+    wire = msg.as_bytes()
+    raw = email.message_from_bytes(wire, policy=email.policy.compat32)
+    assert "".join(str(raw["List-Unsubscribe"]).split()) == ",".join(
+        f"<{target}>" for target in targets
+    )
+    assert max(map(len, wire.splitlines())) <= 998
+
+
+def test_unsubscribe_refuses_a_target_exceeding_the_wire_line_limit():
+    with pytest.raises(SystemExit, match="unsubscribe"):
+        inbox.build_message(
+            _cfg(),
+            ["a@example.net"],
+            "s",
+            "b",
+            list_unsubscribe="https://example.net/" + "a" * 1000,
+        )
+
+
+def test_sender_override_does_not_borrow_the_default_display_name():
+    msg = inbox.build_message(_cfg(), ["a@example.net"], "s", "b", from_addr="go@example.com.au")
+    assert email.utils.parseaddr(msg["From"]) == ("", "go@example.com.au")
+
+
+@pytest.mark.parametrize("precedence", ["list", "junk"])
+def test_human_list_mail_is_not_classified_as_automated(precedence):
+    msg = _plain(subject="A question for the group")
+    msg["Precedence"] = precedence
+    assert inbox.message_kind(msg) == "human"
+
+
+@pytest.mark.parametrize(
+    "subject, headers, expected",
+    [
+        ("Ooo, lovely photos", {}, "human"),
+        ("OOO tracker numbers", {}, "human"),
+        ("Out of office planning", {}, "human"),
+        ("Re: OOO: back tomorrow", {}, "human"),
+        ("Automatic reply: Project update", {}, "out_of_office"),
+        (
+            "Automatic reply: Project update",
+            {"Auto-Submitted": "auto-replied"},
+            "out_of_office",
+        ),
+        ("Summer break", {"X-Autorespond": "OOF"}, "out_of_office"),
+    ],
+    ids=[
+        "exclamation",
+        "tracker",
+        "planning",
+        "human-reply",
+        "outlook",
+        "outlook-header",
+        "custom-subject",
+    ],
+)
+def test_out_of_office_uses_reply_formats_or_an_explicit_marker(subject, headers, expected):
+    msg = _plain(subject=subject)
+    for name, value in headers.items():
+        msg[name] = value
+    assert inbox.message_kind(msg) == expected
+
+
+@pytest.mark.parametrize(
+    "headers, subject, expected",
+    [
+        ({"Auto-Submitted": "auto-generated"}, "Report", "auto_submitted"),
+        ({"Auto-Submitted": "AuTo-RePlIeD; owner-email=a@example.net"}, "Reply", "auto_submitted"),
+        ({"Precedence": "bulk"}, "Newsletter", "auto_submitted"),
+        ({"Precedence": "auto_reply"}, "Reply", "auto_submitted"),
+        ({"X-Autoreply": "yes"}, "Reply", "auto_submitted"),
+        (
+            {"Content-Type": 'multipart/report; report-type="delivery-status"; boundary="dsn"'},
+            "Failure",
+            "delivery_status",
+        ),
+        ({"Return-Path": "<>"}, "Failure", "delivery_status"),
+        ({"From": "Mail System <MAILER-DAEMON@example.net>"}, "Failure", "delivery_status"),
+        ({"Auto-Submitted": "auto-generated", "Return-Path": "<>"}, "Failure", "delivery_status"),
+        ({}, "Automatic reply: Out of office", "out_of_office"),
+        ({"Auto-Submitted": "auto-replied"}, "Out-of-office: annual leave", "out_of_office"),
+        ({}, "OOO: back tomorrow", "out_of_office"),
+        ({"Auto-Submitted": "no"}, "Hello", "human"),
+        ({"Precedence": "normal", "X-Autoreply": "no"}, "Hello", "human"),
+        ({}, "Can we discuss the office move?", "human"),
+    ],
+)
+def test_read_json_classifies_synthetic_mail(wired, capsys, headers, subject, expected):
+    raw_headers = {
+        "From": "alice@example.net",
+        "To": "reader@example.net",
+        "Subject": subject,
+        **headers,
+    }
+    wired.messages["3"] = (
+        "\r\n".join(f"{k}: {v}" for k, v in raw_headers.items()) + "\r\n\r\nSynthetic mail\r\n"
+    ).encode()
+    assert inbox.main(["read", "3", "--json"]) == 0
+    row = json.loads(capsys.readouterr().out)
+    assert row["kind"] == expected
+    assert row["subject"] == subject
+    assert wired.stored == []  # Classification is report-only, never mark or drop mail.
+
+
+@pytest.mark.parametrize("command", ["list", "watch"])
+def test_list_and_watch_include_classification_without_dropping_mail(wired, capsys, command):
+    msg = _plain()
+    msg["Return-Path"] = "<>"
+    wired.messages["2"] = _raw(msg)
+    args = ["list", "--json"] if command == "list" else ["watch", "--once", "--replay"]
+    assert inbox.main(args) == 0
+    output = capsys.readouterr().out
+    rows = (
+        json.loads(output)
+        if command == "list"
+        else [json.loads(line) for line in output.splitlines()]
+    )
+    assert {r["uid"]: r["kind"] for r in rows} == {"1": "human", "2": "delivery_status"}
+    assert wired.stored == []
+
+
+@pytest.mark.parametrize("mode", ["missing", "unlisted", "changed", "malformed", "wrong-shape"])
+def test_attachment_registry_refuses_unapproved_bytes(tmp_path, mode):
+    path = tmp_path / "document.pdf"
+    path.write_bytes(b"approved")
+    registry = _registry(tmp_path, b"approved" if mode == "changed" else b"other")
+    if mode == "changed":
+        path.write_bytes(b"changed since approval")
+    elif mode == "malformed":
+        registry.write_text("{")
+    elif mode == "wrong-shape":
+        registry.write_text('{"sha256": "not-a-list"}')
+    kwargs = {} if mode == "missing" else {"attach_registry": registry}
+    with pytest.raises(SystemExit, match="registry"):
+        inbox.build_message(_cfg(), ["a@example.net"], "s", "b", attachments=[path], **kwargs)
+
+
+def test_attachment_checks_and_sends_the_same_bytes(tmp_path, monkeypatch):
+    path = tmp_path / "document.pdf"
+    path.write_bytes(b"approved")
+    registry = _registry(tmp_path, b"approved")
+    original = inbox.hashlib.sha256
+
+    def change_after_hash(data):
+        digest = original(data)
+        path.write_bytes(b"unapproved replacement")
+        return digest
+
+    monkeypatch.setattr(inbox.hashlib, "sha256", change_after_hash)
+    msg = inbox.build_message(
+        _cfg(), ["a@example.net"], "s", "b", attachments=[path], attach_registry=registry
+    )
+    assert next(msg.iter_attachments()).get_payload(decode=True) == b"approved"
+
+
+@pytest.mark.parametrize("command", ["send", "draft"])
+def test_outbound_flags_reach_the_wire(wired, tmp_path, monkeypatch, capsys, command):
+    sent = []
+
+    class SMTP:
+        def send_message(self, msg):
+            sent.append(msg.as_bytes())
+
+        def quit(self):
+            pass
+
+    monkeypatch.setattr(inbox, "smtp_connect", lambda cfg, pw: SMTP())
+    body = tmp_path / "body.txt"
+    body.write_text("Hello")
+    document = tmp_path / "document.txt"
+    document.write_bytes(b"approved document")
+    registry = _registry(tmp_path, document.read_bytes())
+    args = [
+        command,
+        "--reply-to",
+        "1",
+        "--body-file",
+        str(body),
+        "--from",
+        "go@example.com.au",
+        "--reply-to-address",
+        "replies@example.net",
+        "--list-unsubscribe",
+        "https://example.net/leave",
+        "--attach",
+        str(document),
+        "--attach-registry",
+        str(registry),
+    ]
+    if command == "send":
+        args.append("--confirm")
+    assert inbox.main(args) == 0
+    raw = sent[0] if command == "send" else wired.appended[0][2]
+    msg = email.message_from_bytes(raw, policy=email.policy.default)
+    assert email.utils.parseaddr(msg["From"])[1] == "go@example.com.au"
+    assert msg["Reply-To"] == "replies@example.net"
+    assert msg["In-Reply-To"] == "<one@ex>"
+    assert msg["List-Unsubscribe"] == "<https://example.net/leave>"
+    assert msg["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert next(msg.iter_attachments()).get_payload(decode=True) == b"approved document"
+    if command == "send":
+        assert wired.appended[0][2] == raw
+    else:
+        assert sent == []
+
+
+@pytest.mark.parametrize(
+    "option, value, error",
+    [
+        ("--from", "other@example.net", "send_as"),
+        ("--reply-to-address", "not-an-address", "address"),
+        ("--list-unsubscribe", "https:///leave", "unsubscribe"),
+    ],
+)
+def test_invalid_outbound_flags_never_reach_smtp(
+    wired, tmp_path, monkeypatch, capsys, option, value, error
+):
+    connected = []
+    monkeypatch.setattr(inbox, "smtp_connect", lambda *args: connected.append(True))
+    body = tmp_path / "body.txt"
+    body.write_text("Hello")
+    assert (
+        inbox.main(
+            [
+                "send",
+                "--to",
+                "a@example.net",
+                "--subject",
+                "s",
+                "--body-file",
+                str(body),
+                option,
+                value,
+                "--confirm",
+            ]
+        )
+        == inbox.EXIT_USAGE
+    )
+    assert connected == [] and wired.appended == []
+    assert error in capsys.readouterr().err
+
+
+def test_unregistered_attachment_never_reaches_smtp(wired, tmp_path, monkeypatch, capsys):
+    connected = []
+    monkeypatch.setattr(inbox, "smtp_connect", lambda *args: connected.append(True))
+    body = tmp_path / "body.txt"
+    body.write_text("Hello")
+    assert (
+        inbox.main(
+            [
+                "send",
+                "--to",
+                "a@example.net",
+                "--subject",
+                "s",
+                "--body-file",
+                str(body),
+                "--attach",
+                str(body),
+                "--confirm",
+            ]
+        )
+        == inbox.EXIT_USAGE
+    )
+    assert connected == [] and wired.appended == []
+    assert "registry" in capsys.readouterr().err
+
+
+def test_config_path_configures_and_reads_a_second_mailbox(tmp_path, monkeypatch, capsys):
+    default = tmp_path / "inbox.json"
+    path = tmp_path / "second.json"
+    monkeypatch.setattr(inbox, "CONFIG_PATH", default)
+    registry = _registry(tmp_path, b"approved")
+    assert (
+        inbox.main(
+            [
+                "--config",
+                str(path),
+                "configure",
+                "--provider",
+                "purelymail",
+                "--user",
+                "reader@example.net",
+                "--from",
+                "reader@example.net",
+                "--secret-name",
+                "SECOND_MAIL_PASSWORD",
+                "--attach-registry",
+                registry.name,
+            ]
+        )
+        == 0
+    )
+    data = json.loads(path.read_text())
+    assert data["smtp_host"] == "smtp.purelymail.com" and data["smtp_port"] == 465
+    assert data["attach_registry"] == registry.name
+    assert inbox.load_config(path).attach_registry == str(registry)
+    fake = FakeIMAP({"1": _raw(_plain())}, accepted_users=("reader@example.net",))
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", lambda *a, **k: fake)
+    asked = []
+    monkeypatch.setattr(inbox, "get_secret", lambda name: asked.append(name) or "pw")
+    assert inbox.main(["--config", str(path), "read", "1", "--json"]) == 0
+    assert asked == ["SECOND_MAIL_PASSWORD"]
+    assert inbox.CONFIG_PATH == default and not default.exists()
+
+
+def test_configured_registry_is_used_by_send(wired, tmp_path, monkeypatch):
+    path = tmp_path / "document.txt"
+    path.write_bytes(b"approved")
+    registry = _registry(tmp_path, path.read_bytes())
+    monkeypatch.setattr(inbox, "load_config", lambda: _cfg(attach_registry=str(registry)))
+    assert (
+        inbox.main(
+            [
+                "draft",
+                "--to",
+                "a@example.net",
+                "--subject",
+                "s",
+                "--body-file",
+                str(path),
+                "--attach",
+                str(path),
+            ]
+        )
+        == 0
+    )
+    msg = email.message_from_bytes(wired.appended[0][2], policy=email.policy.default)
+    assert next(msg.iter_attachments()).get_payload(decode=True) == b"approved"
+
+
+def test_smtp_port_465_uses_implicit_tls(monkeypatch):
+    calls = []
+
+    class SMTP:
+        def ehlo(self):
+            calls.append("ehlo")
+
+        def login(self, user, password):
+            calls.append((user, password))
+
+    def connect(host, port, **kwargs):
+        assert host == "smtp.purelymail.com" and port == 465
+        assert isinstance(kwargs["context"], inbox.ssl.SSLContext)
+        assert kwargs["context"].verify_mode == inbox.ssl.CERT_REQUIRED
+        assert kwargs["context"].check_hostname
+        calls.append("ssl")
+        return SMTP()
+
+    monkeypatch.setattr(inbox.smtplib, "SMTP_SSL", connect)
+    monkeypatch.setattr(
+        inbox.smtplib, "SMTP", lambda *a, **k: pytest.fail("plaintext SMTP on port 465")
+    )
+    inbox.smtp_connect(
+        _cfg(smtp_host="smtp.purelymail.com", smtp_port=465, imap_host="imap.purelymail.com"),
+        "synthetic-password",
+    )
+    assert calls == ["ssl", "ehlo", ("owner@icloud.com", "synthetic-password")]
+
+
+@pytest.mark.parametrize("command", ["send", "draft"])
+def test_outbound_validation_failure_logs_out(wired, tmp_path, monkeypatch, command):
+    body = tmp_path / "body.txt"
+    body.write_text("Hello")
+    logged_out = []
+    monkeypatch.setattr(wired, "logout", lambda: logged_out.append(True))
+    args = [
+        command,
+        "--to",
+        "a@example.net",
+        "--subject",
+        "s",
+        "--body-file",
+        str(body),
+        "--reply-to-address",
+        "invalid",
+    ]
+    if command == "send":
+        args.append("--confirm")
+    assert inbox.main(args) == inbox.EXIT_USAGE
+    assert logged_out == [True]
