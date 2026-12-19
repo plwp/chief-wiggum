@@ -19,6 +19,7 @@ import warnings
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 
 import artifacts
 import providers
@@ -982,7 +983,7 @@ def run_review(
     # MIN_PROMPT_BYTES floor and the #319 blindness token-floor estimate)
     # measures each provider against ITS OWN body, not a mismatched one.
     provider_prompts: dict[str, str] = {
-        p.name: prompt_inline if p.needs_inline_diff else prompt_pointer
+        p.name: prompt_inline if p.needs_inline_diff or not diff_path.resolve().is_relative_to(Path(worktree).resolve()) else prompt_pointer
         for p in plan.runnable
     }
 
@@ -1015,15 +1016,28 @@ def run_review(
     # at the START of its own call, so the prior content must be captured
     # into memory now or it would already be gone by the time a reused
     # provider's wrapper tried to read it.
-    prior_ok: dict[str, str] = {}
+    prior_ok: dict[str, tuple] = {}
+    try:
+        previous = json.loads((out / f"{role}-manifest.json").read_text())
+        previous_results = {r["name"]: r for r in previous["results"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        previous_results = {}
     if not force_fresh:
         for p in plan.runnable:
             ok_path = out / f"{role}-{p.name}.md"
             hash_path = out / f"{role}-{p.name}.hash"
             if not (ok_path.exists() and hash_path.exists()):
                 continue
+            previous_result = previous_results.get(p.name, {})
+            scope = previous_result.get("repo_scope") or {}
+            if p.reads_repo and (scope.get("scope") not in {"enforced", "requested"}
+                                 or scope.get("root") != str(Path(worktree).resolve())
+                                 or scope.get("outside_reads")):
+                continue  # pre-boundary cached reviews are not scope evidence
             if hash_path.read_text().strip() == stable_hash(final_prompts[p.name]):
-                prior_ok[p.name] = ok_path.read_text()
+                usage = SimpleNamespace(**{k: previous_result.get(k) for k in
+                    ("tokens_in", "tokens_out", "usage_status", "resolved_model", "repo_scope")})
+                prior_ok[p.name] = (ok_path.read_text(), usage)
 
     # The quorum calls execute(provider); bind the assembled prompt here. A
     # provider mapped to a lens on this role gets its charter appended; the

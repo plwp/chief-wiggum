@@ -1774,7 +1774,7 @@ def test_consult_gemini_vertex_is_an_honest_noop_without_a_diff(tmp_path, monkey
 
     consult_ai.consult_gemini_vertex(prompt, cwd=str(tmp_path))
 
-    assert captured["contents"] == prompt
+    assert captured["contents"] == consult_ai.read_scope.boundary_prompt(prompt, str(tmp_path))
 
 
 def test_consult_gemini_vertex_skips_retrieval_without_a_cwd(monkeypatch):
@@ -1929,7 +1929,7 @@ def test_consult_gemini_vertex_attaches_real_image_bytes_for_a_prompt_naming_scr
     # carrying the ACTUAL bytes read from disk — never a filename-only stub.
     contents = captured["contents"]
     assert isinstance(contents, list)
-    assert contents[0] == prompt
+    assert contents[0] == consult_ai.read_scope.boundary_prompt(prompt, str(tmp_path))
     image_parts = [p for p in contents[1:] if isinstance(p, _FakePart)]
     assert len(image_parts) == 1
     assert image_parts[0].data == png_bytes
@@ -1961,7 +1961,7 @@ def test_consult_gemini_vertex_image_attachment_noop_when_named_file_does_not_ex
 
     consult_ai.consult_gemini_vertex(prompt, cwd=str(tmp_path))
 
-    assert captured["contents"] == prompt
+    assert captured["contents"] == consult_ai.read_scope.boundary_prompt(prompt, str(tmp_path))
 
 
 def test_consult_gemini_vertex_combines_diff_text_retrieval_and_image_retrieval(tmp_path, monkeypatch):
