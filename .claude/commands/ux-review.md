@@ -70,6 +70,17 @@ Run inside a **verification-worker** (contract: `docs/worker-contracts.md#verifi
 
 For breadth and speed, split personas across parallel workers; the orchestrator still **looks at the screenshots itself** before writing findings.
 
+### Step 3b: Taste browser checks on public pages
+
+Follow `docs/taste-review.md`. From the review's change range and route map, select each changed public page, including pages affected by shared layouts, styles and assets. For a whole-product review without a change range, select every public page. Confirm the running URLs and save `$UX_TMP/public-pages.json` plus `$UX_TMP/public-pages-scope.md`. A missing/unknown inventory blocks; `[]` requires a recorded reason that no public pages are affected.
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_taste.py" \
+  --pages "$UX_TMP/public-pages.json" --output-dir "$UX_TMP/taste"
+```
+
+This runs the pinned `consistency.mjs` and `perf.mjs` at **1440, 768 and 390** on each page. **FAIL and checker errors block a successful review verdict**; still finish the report, including the blocked pages. **WARN is reported**, with the raw findings, crops and logs. Include `$UX_TMP/taste/summary.md` and the raw reports in Step 4's synthesis and Step 5's coverage appendix. These checks complement the perf gate and cold walk; continue the persona journeys and visual review.
+
 ### Step 4: Evaluate against the behavioural checklist
 
 For every journey, judge — citing the screenshot for each finding:
