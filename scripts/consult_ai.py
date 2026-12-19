@@ -37,6 +37,7 @@ import urllib.error
 import urllib.request
 import uuid
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 # Allow importing keychain from the same directory
@@ -1074,6 +1075,74 @@ def consult_claude(
 
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+OPENROUTER_CREDITS_URL = "https://openrouter.ai/api/v1/credits"
+OPENROUTER_TOP_UP_URL = "https://openrouter.ai/settings/credits"
+OPENROUTER_CREDIT_WARNING_USD = Decimal("1")  # issue #481
+OPENROUTER_CREDIT_TIMEOUT = 10
+
+
+class OpenRouterFailure(RuntimeError):
+    """Stable failure category in single-consult results and quorum artifacts."""
+
+    def __init__(self, category: str, detail: str):
+        self.category = category
+        super().__init__(f"[{category}] openrouter {detail}")
+
+
+def _openrouter_failure(category: str, detail: str, api_key: str) -> OpenRouterFailure:
+    # Upstream bodies and connection errors are untrusted and may echo headers.
+    return OpenRouterFailure(category, detail.replace(api_key, "[redacted]"))
+
+
+def check_openrouter_credit(api_key: str, *, timeout: int = OPENROUTER_CREDIT_TIMEOUT) -> Decimal:
+    """Read account credit, fail closed if unverified, and refuse spent balances.
+
+    GET /credits returns data.total_credits and data.total_usage (USD):
+    https://openrouter.ai/docs/api/api-reference/credits/get-remaining-credits
+    No completion is used as a health probe: it may still answer at negative credit.
+    """
+    request = urllib.request.Request(
+        OPENROUTER_CREDITS_URL, method="GET",
+        headers={"Authorization": f"Bearer {api_key}"},
+    )
+    try:
+        payload = _http_json_with_deadline(request, min(timeout, OPENROUTER_CREDIT_TIMEOUT))
+    except urllib.error.HTTPError as exc:
+        raise OpenRouterFailure(
+            "credit_check_error", f"credit check HTTP {exc.code}; balance unverified",
+        ) from None
+    except TimeoutError:
+        raise OpenRouterFailure("unreachable", "unreachable: credit check timeout; balance unverified") from None
+    except (urllib.error.URLError, OSError) as exc:
+        raise _openrouter_failure(
+            "unreachable", f"unreachable during credit check: {exc}; balance unverified", api_key,
+        ) from None
+    except (ValueError, TypeError):
+        raise OpenRouterFailure("credit_check_error", "invalid credit response; balance unverified") from None
+    try:
+        data = payload["data"]
+        amounts = [data[name] for name in ("total_credits", "total_usage")]
+        if any(isinstance(value, bool) or not isinstance(value, (int, float, str)) for value in amounts):
+            raise ValueError("invalid amount")
+        credits, usage = (Decimal(str(value)) for value in amounts)
+        if not all(value.is_finite() and value >= 0 for value in (credits, usage)):
+            raise ValueError("invalid amount")
+        remaining = credits - usage
+    except (KeyError, TypeError, ValueError, InvalidOperation):
+        raise OpenRouterFailure("credit_check_error", "invalid credit response; balance unverified") from None
+    if remaining < OPENROUTER_CREDIT_WARNING_USD:
+        print(
+            f"WARNING: OpenRouter remaining credit USD {remaining:.2f} "
+            f"(below USD {OPENROUTER_CREDIT_WARNING_USD:.2f}). Top up: {OPENROUTER_TOP_UP_URL}",
+            file=sys.stderr, flush=True,
+        )
+    else:
+        print(f"OpenRouter remaining credit USD {remaining:.2f}", file=sys.stderr, flush=True)
+    if remaining <= 0:
+        raise OpenRouterFailure(
+            "no_credit", f"no credit (remaining USD {remaining:.2f}); unavailable. Top up: {OPENROUTER_TOP_UP_URL}",
+        )
+    return remaining
 
 # Zero data retention + no training/logging endpoints (chief-wiggum#531). A hard
 # filter: if no ZDR endpoint serves the model OpenRouter returns an error
@@ -1158,7 +1227,7 @@ def _body_excerpt(raw: str, limit: int = 400) -> str:
 
 
 def _http_json_with_deadline(request: urllib.request.Request, timeout: int) -> dict:
-    """POST and decode JSON under a HARD wall-clock deadline.
+    """Send a request and decode JSON under a HARD wall-clock deadline.
 
     ``urllib``'s own ``timeout`` bounds each individual socket operation, NOT total
     elapsed time — a model that emits slowly but steadily never trips it. Observed
@@ -1242,7 +1311,8 @@ def consult_openrouter(
     """
     api_key = get_secret("OPENROUTER_API_KEY")
     if not api_key:
-        raise RuntimeError(
+        raise OpenRouterFailure(
+            "credit_check_error",
             "OPENROUTER_API_KEY not in keyring — set it with "
             "`python3 scripts/keychain.py set OPENROUTER_API_KEY`"
         )
@@ -1251,6 +1321,9 @@ def consult_openrouter(
             "openrouter requires an explicit model id (e.g. deepseek/deepseek-v4-pro); "
             "pass --model or pin one on the provider entry in config/providers.json"
         )
+
+    effective_timeout = tool_timeout("openrouter", override=timeout, model=model)
+    check_openrouter_credit(api_key, timeout=effective_timeout)
 
     request_body = {
         "model": model,
@@ -1269,20 +1342,33 @@ def consult_openrouter(
             "X-Title": "chief-wiggum",
         },
     )
-    effective_timeout = tool_timeout("openrouter", override=timeout, model=model)
     try:
         payload = _http_json_with_deadline(request, effective_timeout)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")[:500]
-        raise RuntimeError(f"openrouter HTTP {exc.code} for {model}: {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"openrouter unreachable for {model}: {exc.reason}") from exc
+        if exc.code == 402:
+            raise OpenRouterFailure("no_credit", f"no credit (HTTP 402). Top up: {OPENROUTER_TOP_UP_URL}") from None
+        detail = exc.read().decode(errors="replace").replace(api_key, "[redacted]")[:500]
+        raise _openrouter_failure("model_error", f"model error HTTP {exc.code}: {detail}", api_key) from None
+    except TimeoutError:
+        raise OpenRouterFailure("unreachable", "unreachable: model request timeout") from None
+    except (urllib.error.URLError, OSError) as exc:
+        raise _openrouter_failure(
+            "unreachable", f"unreachable during model request: {exc}", api_key,
+        ) from None
+    except (ValueError, TypeError):
+        raise OpenRouterFailure("model_error", "model error: invalid completion response") from None
 
     # A provider-level failure arrives as HTTP 200 with an `error` object.
     if payload.get("error") and not payload.get("choices"):
-        message = (payload["error"] or {}).get("message", payload["error"])
-        raise RuntimeError(f"openrouter error for {model}: {message}")
-    return _parse_openrouter_payload(payload, model)
+        error = payload["error"]
+        if isinstance(error, dict) and str(error.get("code")) == "402":
+            raise OpenRouterFailure("no_credit", f"no credit (code 402). Top up: {OPENROUTER_TOP_UP_URL}")
+        message = error.get("message", error) if isinstance(error, dict) else error
+        raise _openrouter_failure("model_error", f"model error for {model}: {message}", api_key)
+    try:
+        return _parse_openrouter_payload(payload, model)
+    except (ValueError, TypeError, AttributeError, IndexError):
+        raise OpenRouterFailure("model_error", "model error: invalid completion response") from None
 
 
 def _delegate_session_name(ticket: str | None = None) -> str:
@@ -1637,6 +1723,21 @@ def main():
                 file=sys.stderr,
             )
             sys.exit(1)
+        # Discover unavailable OpenRouter providers before submitting ANY worker.
+        # The transport also rechecks immediately before each completion, so a
+        # positive preflight is never cached across a later consult or retry.
+        unavailable = {}
+        openrouter_names = [
+            p.name for p in (*plan.required, *plan.optional) if p.tool == "openrouter"
+        ]
+        if openrouter_names:
+            try:
+                api_key = get_secret("OPENROUTER_API_KEY")
+                if not api_key:
+                    raise OpenRouterFailure("credit_check_error", "OPENROUTER_API_KEY not in keyring; balance unverified")
+                check_openrouter_credit(api_key)
+            except RuntimeError as exc:
+                unavailable = dict.fromkeys(openrouter_names, str(exc))
         # Run the quorum in parallel with retries + output validation, and write
         # a manifest. Required providers must produce substantive output. Every
         # provider gets the identical shared prompt; a provider mapped to a lens
@@ -1681,6 +1782,7 @@ def main():
             # honest.
             prompt=prompt,
             lenses=lenses,
+            unavailable=unavailable,
         )
         for result in manifest.results:
             if result.status == "ok":

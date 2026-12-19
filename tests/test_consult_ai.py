@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
@@ -2143,7 +2144,12 @@ def test_openrouter_raises_on_error_object_in_200_response(monkeypatch):
         def __exit__(self, *exc):
             return False
 
-    monkeypatch.setattr(consult_ai.urllib.request, "urlopen", lambda *a, **k: FakeResponse())
+    def fake_urlopen(request, timeout=None):
+        if request.full_url == consult_ai.OPENROUTER_CREDITS_URL:
+            return io.BytesIO(b'{"data":{"total_credits":10,"total_usage":0}}')
+        return FakeResponse()
+
+    monkeypatch.setattr(consult_ai.urllib.request, "urlopen", fake_urlopen)
     with pytest.raises(RuntimeError, match="upstream is down"):
         consult_ai.consult_openrouter("prompt", model="deepseek/deepseek-v4-pro")
 
@@ -2166,6 +2172,8 @@ def test_openrouter_key_is_sent_as_header_not_env(monkeypatch):
 
     def fake_urlopen(request, timeout=None):
         captured["auth"] = request.get_header("Authorization")
+        if request.full_url == consult_ai.OPENROUTER_CREDITS_URL:
+            return io.BytesIO(b'{"data":{"total_credits":10,"total_usage":0}}')
         captured["body"] = json.loads(request.data.decode())
         return FakeResponse()
 
@@ -2224,12 +2232,14 @@ def test_openrouter_enforces_a_wall_clock_deadline(monkeypatch):
     monkeypatch.setitem(consult_ai.TOOL_TIMEOUTS, "openrouter", 1)
 
     def never_returns(request, timeout=None):
+        if request.full_url == consult_ai.OPENROUTER_CREDITS_URL:
+            return io.BytesIO(b'{"data":{"total_credits":10,"total_usage":0}}')
         _time.sleep(30)
         raise AssertionError("should have been abandoned")
 
     monkeypatch.setattr(consult_ai.urllib.request, "urlopen", never_returns)
     started = _time.monotonic()
-    with pytest.raises(TimeoutError, match="budget"):
+    with pytest.raises(RuntimeError, match="unreachable"):
         consult_ai.consult_openrouter("prompt", model="deepseek/deepseek-v4-pro")
     assert _time.monotonic() - started < 10, "deadline did not actually fire"
 
@@ -2522,9 +2532,10 @@ def _capture_openrouter(monkeypatch, captured, status=None):
             return False
 
     def fake_urlopen(request, timeout=None):
+        if request.full_url == consult_ai.OPENROUTER_CREDITS_URL:
+            return io.BytesIO(b'{"data":{"total_credits":10,"total_usage":0}}')
         captured["body"] = json.loads(request.data.decode())
         if status:
-            import io
             import urllib.error
             raise urllib.error.HTTPError(
                 request.full_url, status, "x", {},

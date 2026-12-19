@@ -1050,12 +1050,15 @@ def run_role_quorum(
     lenses: dict[str, Any] | None = None,
     blindness_margin: float = BLIND_PROVIDER_MARGIN,
     quorum_timeout: float | None = DEFAULT_QUORUM_TIMEOUT_SECONDS,
+    unavailable: dict[str, str] | None = None,
 ) -> QuorumManifest:
     """Run a role's providers concurrently with retries and output validation.
 
     Required and optional providers run in parallel. Required providers are
     retried up to ``max_attempts`` times; optional providers fail without
     blocking the quorum. A ``{role}-manifest.json`` records per-provider status.
+    ``unavailable`` records preflight failures by provider name. These providers
+    produce failure artifacts with zero attempts and are never submitted or retried.
 
     ``prompt`` (chief-wiggum#319): the prompt every provider in this role
     started from, BEFORE per-provider lens rendering — pass it (with
@@ -1111,8 +1114,22 @@ def run_role_quorum(
     order = {p.name: i for i, (p, _) in enumerate(tasks)}
 
     results: list[ProviderResult] = []
-    if tasks:
-        workers = max_workers or len(tasks)
+    runnable_tasks = []
+    for provider, required in tasks:
+        reason = (unavailable or {}).get(provider.name)
+        if reason is None:
+            runnable_tasks.append((provider, required))
+            continue
+        ok_path = out / f"{plan.role.name}-{provider.name}.md"
+        err_path = out / f"{plan.role.name}-{provider.name}.error.md"
+        ok_path.unlink(missing_ok=True)
+        err_path.write_text(reason)
+        results.append(ProviderResult(
+            provider.name, required, "failed", attempts=0,
+            error=reason, error_path=str(err_path),
+        ))
+    if runnable_tasks:
+        workers = max_workers or len(runnable_tasks)
         pool = concurrent.futures.ThreadPoolExecutor(max_workers=workers)
         future_map = {
             pool.submit(
@@ -1125,7 +1142,7 @@ def run_role_quorum(
                 max_attempts,
                 min_bytes,
             ): (provider, required)
-            for provider, required in tasks
+            for provider, required in runnable_tasks
         }
         completed: set[concurrent.futures.Future] = set()
         try:
