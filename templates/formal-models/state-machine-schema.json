@@ -265,8 +265,8 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["ticket", "acceptance_criterion", "epic_invariant", "observed_fact", "api_doc", "user_input"],
-          "description": "What kind of source this traces back to"
+          "enum": ["ticket", "acceptance_criterion", "epic_invariant", "observed_fact", "api_doc", "user_input", "decision"],
+          "description": "What kind of source this traces back to; decision cites a recorded decision (for example, an ADR) via ref"
         },
         "ref": {
           "type": "string",
