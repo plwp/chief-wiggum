@@ -139,6 +139,23 @@ are never renumbered.
 Severity never feeds the ID — re-ranking a file's hotspot decile changes an
 item's severity, not its identity.
 
+## Documented clone acceptances
+
+`<resolver.meta_root>/debt-acceptances.json` (`docs/debt-acceptances.json` in
+embedded mode) records deliberately retained clone classes. Its schema is
+`debt-acceptances/1` with an `entries` list; each entry carries `id`, `files`
+(the member paths, including repeated paths for multiple spans), a nonempty
+`reason`, and a `decision` document reference. Missing means no acceptances;
+malformed records fail explicitly.
+
+The inventory labels a clone only when its content-derived ID and exact
+member path list match. Line moves are allowed; changed content or additional
+copies require fresh triage. Accepted items carry `accepted: true` and
+`acceptance: {reason, decision}` in JSON, and `[accepted]` in text. They remain
+in measured counts and ranking. Acceptance neither suppresses a finding nor
+waives a remediation ticket. The gate CLI decision is recorded in
+[gate-cli-duplication.md](gate-cli-duplication.md).
+
 ## Corpus and crash reporting (#265)
 
 jscpd used to be handed the **repo root**, with the #213 scope filter applied

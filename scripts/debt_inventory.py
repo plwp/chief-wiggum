@@ -298,6 +298,43 @@ def _attach_blast_radius(
 GRANDFATHER_RELPATH = Path("adoption") / "grandfathered.json"
 
 
+def _apply_acceptances(items: list[dict], resolver: artifacts.Resolver) -> None:
+    """Label exact, documented clone classes; never suppress or waive debt.
+
+    IDs bind the content; the sorted member paths (including multiplicity)
+    prevent a new copy from inheriting an old acceptance. Lines may move.
+    """
+    path = resolver.meta_root / "debt-acceptances.json"
+    if not path.exists():
+        return
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Invalid debt-acceptances at {path}: {exc}") from exc
+    if (not isinstance(doc, dict) or doc.get("schema") != "debt-acceptances/1"
+            or not isinstance(doc.get("entries"), list)):
+        raise ValueError(f"Invalid debt-acceptances schema at {path}")
+    entries = {}
+    for entry in doc["entries"]:
+        if (not isinstance(entry, dict)
+                or any(not isinstance(entry.get(k), str) or not entry[k].strip()
+                       for k in ("id", "reason", "decision"))
+                or not isinstance(entry.get("files"), list)
+                or len(entry["files"]) < 2
+                or any(not isinstance(f, str) or not f.strip() for f in entry["files"])
+                or entry["id"] in entries):
+            raise ValueError(f"Invalid debt-acceptances entry at {path}: {entry!r}")
+        entries[entry["id"]] = entry
+    for item in items:
+        entry = entries.get(item["id"])
+        if (entry is not None and item["engine"] == "clones"
+                and item["kind"] == "clone_class"
+                and sorted(loc.rsplit(":", 1)[0] for loc in item["locations"])
+                == sorted(entry["files"])):
+            item["accepted"] = True
+            item["acceptance"] = {k: entry[k] for k in ("reason", "decision")}
+
+
 def _load_grandfather(resolver: artifacts.Resolver) -> tuple[dict[str, dict], str | None]:
     """(id -> entry, file path) from ``<meta root>/adoption/grandfathered.json``
     (written by ``adopt.py grandfather``, chief-wiggum#215). Missing file ->
@@ -540,6 +577,7 @@ def build_inventory(repo: str, workdir: str, out_path: Path,
     # Grandfathered items (#215): marked, never removed — pre-adoption debt is
     # visible pressure, and expiry makes it LOUD, not amnestied.
     grandfather = _apply_grandfather(items, resolver, now[:10])
+    _apply_acceptances(items, resolver)
 
     # Deterministic order: severity desc, engine, id.
     sev_rank = {s: i for i, s in enumerate(reversed(SEVERITY_ORDER))}
@@ -684,6 +722,9 @@ def format_report(envelope: dict) -> str:
             + " — expiry passed; re-triage or remediate (see docs/adopt.md)"
         )
     top = envelope["items"][:10]
+    accepted = [i for i in envelope["items"] if i.get("accepted")]
+    if accepted:
+        lines.append(f"- accepted: {len(accepted)} clone class(es) (still included in counts)")
     if top:
         lines.append("")
         lines.append("Top items:")
@@ -691,11 +732,15 @@ def format_report(envelope: dict) -> str:
             loc = item["locations"][0] if item["locations"] else "?"
             more = f" (+{len(item['locations']) - 1} more)" if len(item["locations"]) > 1 else ""
             tag = ""
+            if item.get("accepted"):
+                tag += " [accepted]"
             if item.get("grandfathered"):
-                tag = (" [EXPIRED grandfather]" if expired_live(item)
-                       else " [grandfathered]")
+                tag += (" [EXPIRED grandfather]" if expired_live(item)
+                        else " [grandfathered]")
             lines.append(f"  {item['id']} [{item['severity']}]{tag} {item['engine']}/{item['kind']} "
                          f"{loc}{more} — {item['detail'][:100]}")
+            if item.get("accepted"):
+                lines.append(f"    {item['acceptance']['decision']}: {item['acceptance']['reason']}")
     return "\n".join(lines)
 
 
