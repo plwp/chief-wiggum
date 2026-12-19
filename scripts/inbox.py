@@ -53,6 +53,7 @@ import argparse
 import email
 import email.policy
 import email.utils
+import hashlib
 import html
 import imaplib
 import json
@@ -65,9 +66,11 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
 from email.header import decode_header, make_header
+from email.headerregistry import BaseHeader, UnstructuredHeader
 from email.message import EmailMessage
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from keychain import get_secret  # noqa: E402
@@ -86,7 +89,7 @@ PROVIDERS = {
         "imap_host": "imap.purelymail.com",
         "imap_port": 993,
         "smtp_host": "smtp.purelymail.com",
-        "smtp_port": 587,
+        "smtp_port": 465,
     },
 }
 
@@ -107,6 +110,8 @@ class Config:
     send_as: list[str] | None = None
     # Keyring entry holding this account's password (never the password itself).
     secret_name: str = SECRET_NAME
+    # JSON {"sha256": [hex digest, ...]}; relative paths resolve beside the config.
+    attach_registry: str | None = None
 
     @property
     def sender(self) -> str:
@@ -114,12 +119,17 @@ class Config:
 
 
 def load_config(path: Path | None = None) -> Config:
-    path = path or CONFIG_PATH
+    path = (path or CONFIG_PATH).expanduser()
     if not path.exists():
         raise SystemExit(
             f"No inbox config at {path}. Run: inbox.py configure --user ... --from ..."
         )
     data = json.loads(path.read_text())
+    if data.get("attach_registry"):
+        registry = Path(data["attach_registry"]).expanduser()
+        data["attach_registry"] = str(
+            registry if registry.is_absolute() else path.parent / registry
+        )
     return Config(**data)
 
 
@@ -128,6 +138,8 @@ def save_config(cfg: Config, path: Path | None = None) -> None:
     data = asdict(cfg)
     if data["secret_name"] == SECRET_NAME:  # the default; keep old configs byte-identical
         del data["secret_name"]
+    if data["attach_registry"] is None:
+        del data["attach_registry"]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n")
 
@@ -185,9 +197,14 @@ def imap_connect(cfg: Config, password: str) -> imaplib.IMAP4_SSL:
 
 
 def smtp_connect(cfg: Config, password: str) -> smtplib.SMTP:
-    conn = smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=60)
-    conn.ehlo()
-    conn.starttls(context=ssl.create_default_context())
+    if cfg.smtp_port == 465:
+        conn = smtplib.SMTP_SSL(
+            cfg.smtp_host, cfg.smtp_port, timeout=60, context=ssl.create_default_context()
+        )
+    else:
+        conn = smtplib.SMTP(cfg.smtp_host, cfg.smtp_port, timeout=60)
+        conn.ehlo()
+        conn.starttls(context=ssl.create_default_context())
     conn.ehlo()
     last: Exception | None = None
     for candidate in _login_candidates(cfg.user, cfg.imap_host):
@@ -291,7 +308,45 @@ def message_summary(uid: str, msg: EmailMessage, flags: list[str]) -> dict:
         "subject": _decode(msg["Subject"]),
         "flags": flags,
         "message_id": msg["Message-ID"] or "",
+        "kind": message_kind(msg),
     }
+
+
+def message_kind(msg: EmailMessage) -> str:
+    """Report-only heuristics, with bounces taking priority over auto replies."""
+    senders = email.utils.getaddresses([str(h) for h in msg.get_all("From", [])])
+    if (
+        msg.get_content_type() == "multipart/report"
+        or any(str(h).strip() == "<>" for h in msg.get_all("Return-Path", []))
+        or any(addr.split("@", 1)[0].lower() == "mailer-daemon" for _, addr in senders)
+    ):
+        return "delivery_status"
+    # Match conventional reply labels, not words anywhere in a human subject.
+    # The header-only LLM trial and the limits of these heuristics are in docs/inbox.md.
+    subject = _decode(msg["Subject"]).strip().casefold()
+    label, colon, _ = subject.partition(":")
+    absence_labels = {"out of office", "out-of-office", "ooo"}
+    if (
+        subject in absence_labels
+        or (colon and label.strip() in absence_labels | {"automatic reply"})
+        or any(str(h).strip().casefold() == "oof" for h in msg.get_all("X-Autorespond", []))
+    ):
+        return "out_of_office"
+    if (
+        any(
+            str(h).split(";", 1)[0].strip().lower() not in {"", "no"}
+            for h in msg.get_all("Auto-Submitted", [])
+        )
+        or any(
+            str(h).strip().lower() in {"bulk", "auto_reply"} for h in msg.get_all("Precedence", [])
+        )
+        or any(
+            str(h).strip().lower() not in {"no", "false", "0"}
+            for h in msg.get_all("X-Autoreply", [])
+        )
+    ):
+        return "auto_submitted"
+    return "human"
 
 
 def _payload_bytes(part) -> bytes:
@@ -403,6 +458,74 @@ def _check_addresses(addrs: list[str]) -> None:
             raise SystemExit(f"Not a usable address: {a!r}")
 
 
+def _check_single_address(value: str) -> None:
+    _check_addresses([value])
+    probe = EmailMessage()
+    probe["To"] = value
+    header = probe["To"]
+    if header.defects or len(header.addresses) != 1:
+        raise SystemExit(f"Not a usable single address: {value!r}")
+
+
+def _unsubscribe_targets(value: str) -> list[str]:
+    if not value or any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise SystemExit("Invalid list-unsubscribe target")
+    if "<" in value or ">" in value:
+        if not re.fullmatch(r"\s*<[^<>]+>\s*(?:,\s*<[^<>]+>\s*)*", value):
+            raise SystemExit("Invalid list-unsubscribe target list")
+        targets = re.findall(r"<([^<>]+)>", value)
+    else:
+        targets = [value.strip()]
+    for target in targets:
+        # Leave room for angle brackets, a comma and continuation whitespace
+        # within RFC 5322's 998-character hard line limit. Never split a URI.
+        if len(target) > 994:
+            raise SystemExit("Invalid list-unsubscribe target: exceeds the wire line limit")
+        if re.search(r"[\s<>,]", target):
+            raise SystemExit("Invalid list-unsubscribe target")
+        try:
+            parsed = urlsplit(target)
+            if parsed.scheme == "mailto":
+                _check_single_address(parsed.path)
+            elif parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                raise ValueError("expected mailto or HTTP(S) URL")
+        except (ValueError, SystemExit) as exc:
+            raise SystemExit("Invalid list-unsubscribe target") from exc
+    return targets
+
+
+class _ListUnsubscribeHeader(UnstructuredHeader, BaseHeader):
+    def fold(self, *, policy):
+        # RFC 2369 URI lists cannot use RFC 2047 encoded-words. Allow a long
+        # literal token, folding between targets at the RFC 5322 hard limit.
+        return super().fold(policy=policy.clone(max_line_length=998))
+
+
+def _approved_attachments(paths: list[Path], registry: Path | None) -> list[tuple[Path, bytes]]:
+    if not paths:
+        return []
+    if registry is None:
+        raise SystemExit("Attachments require an attachment registry")
+    try:
+        data = json.loads(registry.read_text())
+        hashes = data.get("sha256") if isinstance(data, dict) else None
+        if not isinstance(hashes, list) or any(
+            not isinstance(h, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", h) for h in hashes
+        ):
+            raise ValueError('expected {"sha256": [64-character hex digest, ...]}')
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"Cannot read attachment registry: {exc}") from exc
+    allowed = {h.lower() for h in hashes}
+    approved = []
+    for path in paths:
+        # Read once: the approved buffer is the buffer handed to the MIME builder.
+        content = path.read_bytes()
+        if hashlib.sha256(content).hexdigest() not in allowed:
+            raise SystemExit(f"Attachment {path.name!r} is not approved by the registry")
+        approved.append((path, content))
+    return approved
+
+
 def build_message(
     cfg: Config,
     to: list[str],
@@ -414,23 +537,45 @@ def build_message(
     html: str | None = None,
     inline_images: dict[str, bytes] | None = None,
     attachments: list[Path] | None = None,
+    attach_registry: Path | None = None,
+    reply_to_address: str | None = None,
+    from_addr: str | None = None,
+    list_unsubscribe: str | None = None,
 ) -> EmailMessage:
     """Plain text by default; with ``html`` the message is multipart/alternative (text first, HTML second).
 
     ``inline_images`` maps a Content-ID name to PNG bytes; the HTML refers to each as ``cid:NAME``.
     They are attached as related parts of the HTML alternative, so the text fallback carries none of them.
-    ``attachments`` are regular files added as attachment parts under their own basenames."""
+    ``attachments`` require approved SHA-256 content in ``attach_registry`` (or the config's registry).
+    ``reply_to_address`` sets Reply-To independently of the ``reply_to`` thread parent.
+    A ``from_addr`` override requires explicit membership in ``send_as``."""
+    sender = check_send_as(cfg, from_addr)
+    if reply_to_address is not None:
+        _check_single_address(reply_to_address)
+    targets = _unsubscribe_targets(list_unsubscribe) if list_unsubscribe is not None else []
+    registry = attach_registry if attach_registry is not None else cfg.attach_registry
+    approved = _approved_attachments(
+        attachments or [], Path(registry) if registry is not None else None
+    )
     _check_addresses([*to, *(cc or [])])
     if any(ch in subject for ch in "\r\n"):
         raise SystemExit("Subject may not contain line breaks")
     msg = EmailMessage()
-    msg["From"] = cfg.sender
+    msg["From"] = cfg.sender if from_addr is None else sender
+    if reply_to_address is not None:
+        msg["Reply-To"] = reply_to_address
+    if targets:
+        msg["List-Unsubscribe"] = _ListUnsubscribeHeader(
+            "List-Unsubscribe", ", ".join(f"<{target}>" for target in targets)
+        )
+        if any(urlsplit(target).scheme == "https" for target in targets):
+            msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     msg["To"] = ", ".join(to)
     if cc:
         msg["Cc"] = ", ".join(cc)
     msg["Subject"] = subject
     msg["Date"] = email.utils.formatdate(localtime=True)
-    msg["Message-ID"] = email.utils.make_msgid(domain=cfg.from_addr.split("@", 1)[1])
+    msg["Message-ID"] = email.utils.make_msgid(domain=sender.split("@", 1)[1])
     if reply_to is not None and reply_to["Message-ID"]:
         parent = reply_to["Message-ID"]
         msg["In-Reply-To"] = parent
@@ -445,18 +590,19 @@ def build_message(
                 if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
                     raise SystemExit(f"Inline image name must be a plain token: {name!r}")
                 html_part.add_related(data, "image", "png", cid=f"<{name}>", filename=f"{name}.png")
-    for path in attachments or []:
+    for path, content in approved:
         ctype, _ = mimetypes.guess_type(path.name)
         maintype, subtype = (ctype or "application/octet-stream").split("/", 1)
-        msg.add_attachment(
-            path.read_bytes(), maintype=maintype, subtype=subtype, filename=path.name
-        )
+        msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=path.name)
     return msg
 
 
-def check_send_as(cfg: Config) -> None:
-    if cfg.send_as and cfg.from_addr not in cfg.send_as:
-        raise SystemExit(f"{cfg.from_addr} is not in send_as {cfg.send_as}; refusing")
+def check_send_as(cfg: Config, from_addr: str | None = None) -> str:
+    sender = from_addr if from_addr is not None else cfg.from_addr
+    if (from_addr is not None or cfg.send_as) and sender not in (cfg.send_as or []):
+        raise SystemExit(f"{sender} is not in send_as {cfg.send_as}; refusing")
+    _check_single_address(sender)
+    return sender
 
 
 def append_message(conn: imaplib.IMAP4, folder: str, msg: EmailMessage, flags: str) -> None:
@@ -492,6 +638,7 @@ def cmd_configure(args) -> int:
         smtp_port=args.smtp_port or base["smtp_port"],
         send_as=args.send_as or None,
         secret_name=args.secret_name or SECRET_NAME,
+        attach_registry=args.attach_registry,
     )
     save_config(cfg)
     print(
@@ -649,17 +796,23 @@ def _compose(args, cfg: Config, conn: imaplib.IMAP4) -> EmailMessage:
         html=html,
         inline_images=images or None,
         attachments=attachments or None,
+        attach_registry=Path(args.attach_registry).expanduser() if args.attach_registry else None,
+        reply_to_address=args.reply_to_address,
+        from_addr=args.from_addr,
+        list_unsubscribe=args.list_unsubscribe,
     )
 
 
 def cmd_draft(args) -> int:
     cfg = load_config()
-    check_send_as(cfg)
+    check_send_as(cfg, args.from_addr)
     conn = imap_connect(cfg, _password(cfg))
-    msg = _compose(args, cfg, conn)
-    drafts = special_folder(conn, "\\Drafts", ("Drafts",))
-    append_message(conn, drafts, msg, "(\\Draft \\Seen)")
-    conn.logout()
+    try:
+        msg = _compose(args, cfg, conn)
+        drafts = special_folder(conn, "\\Drafts", ("Drafts",))
+        append_message(conn, drafts, msg, "(\\Draft \\Seen)")
+    finally:
+        conn.logout()
     print(
         f"Draft saved to {drafts!r}: to={msg['To']} subject={msg['Subject']!r}. Review and send from Mail."
     )
@@ -674,23 +827,26 @@ def cmd_send(args) -> int:
         )
         return EXIT_REFUSED
     cfg = load_config()
-    check_send_as(cfg)
+    check_send_as(cfg, args.from_addr)
     pw = _password(cfg)
     conn = imap_connect(cfg, pw)
-    msg = _compose(args, cfg, conn)
-    smtp = smtp_connect(cfg, pw)
     try:
-        smtp.send_message(msg)
+        msg = _compose(args, cfg, conn)
+        smtp = smtp_connect(cfg, pw)
+        try:
+            smtp.send_message(msg)
+        finally:
+            smtp.quit()
+        sent = special_folder(conn, "\\Sent", ("Sent Messages", "Sent"))
+        append_message(conn, sent, msg, "(\\Seen)")
+        if args.reply_to:
+            conn.select(_quote(args.folder))
+            conn.uid("STORE", args.reply_to, "+FLAGS", "(\\Answered)")
     finally:
-        smtp.quit()
-    sent = special_folder(conn, "\\Sent", ("Sent Messages", "Sent"))
-    append_message(conn, sent, msg, "(\\Seen)")
-    if args.reply_to:
-        conn.select(_quote(args.folder))
-        conn.uid("STORE", args.reply_to, "+FLAGS", "(\\Answered)")
-    conn.logout()
+        conn.logout()
     print(
-        f"Sent to {msg['To']} as {cfg.from_addr}; copy in {sent!r}; Message-ID {msg['Message-ID']}"
+        f"Sent to {msg['To']} as {email.utils.parseaddr(msg['From'])[1]}; "
+        f"copy in {sent!r}; Message-ID {msg['Message-ID']}"
     )
     return EXIT_OK
 
@@ -767,10 +923,14 @@ def cmd_watch(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
-    p.add_argument(
+    mailbox = p.add_mutually_exclusive_group()
+    mailbox.add_argument(
         "--account",
         metavar="NAME",
         help="use ~/.chief-wiggum/inbox-NAME.json instead of inbox.json",
+    )
+    mailbox.add_argument(
+        "--config", type=Path, help="mailbox config path (configure writes here too)"
     )
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -785,6 +945,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--smtp-port", type=int)
     c.add_argument("--send-as", nargs="*", help="addresses this account may send as")
     c.add_argument("--secret-name", help=f"keyring entry for the password (default {SECRET_NAME})")
+    c.add_argument(
+        "--attach-registry", help="JSON attachment hash registry; relative to this config"
+    )
     c.set_defaults(func=cmd_configure)
 
     sub.add_parser("check", help="verify IMAP and SMTP login; sends nothing").set_defaults(
@@ -839,6 +1002,16 @@ def build_parser() -> argparse.ArgumentParser:
             "--attach", action="append", metavar="PATH", help="file to attach (repeatable)"
         )
         s.add_argument(
+            "--attach-registry", help="JSON hash registry overriding the mailbox's registry"
+        )
+        s.add_argument(
+            "--from", dest="from_addr", help="sender for this message; must be in send_as"
+        )
+        s.add_argument("--reply-to-address", metavar="ADDR", help="explicit Reply-To header")
+        s.add_argument(
+            "--list-unsubscribe", help="mailto or HTTP(S) URL, or angle-bracket target list"
+        )
+        s.add_argument(
             "--reply-to", metavar="UID", help="thread onto this message; derives --to/--subject"
         )
         s.add_argument("--folder", default="INBOX", help="folder of --reply-to")
@@ -887,7 +1060,9 @@ def main(argv: list[str] | None = None) -> int:
         )
         return EXIT_USAGE
     default_path = CONFIG_PATH
-    if args.account:
+    if args.config:
+        CONFIG_PATH = args.config.expanduser()
+    elif args.account:
         CONFIG_PATH = default_path.with_name(f"inbox-{args.account}.json")
     try:
         return args.func(args)
