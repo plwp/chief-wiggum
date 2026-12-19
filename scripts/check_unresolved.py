@@ -160,6 +160,15 @@ def scan_json(path: Path, unparsed: list[dict] | None = None) -> list[Finding]:
     def walk(node, json_path: str, ancestors: list, provenance_entry=None) -> None:
         if isinstance(node, dict):
             for key, value in node.items():
+                # Ratchet case IDs contain literal parametrized inputs, which
+                # may themselves exercise this scanner's marker vocabulary.
+                # Exempt only the generated top-level case lists; notes and
+                # architecture fields (even in a scorecard) still gate work.
+                if (path.name == "ratchet-scorecard.json" and not json_path
+                        and key in {"pass_set", "test_files_unresolved"}
+                        and isinstance(value, list)
+                        and all(isinstance(item, str) for item in value)):
+                    continue
                 if key == "derived_from" and isinstance(value, list):
                     for i, entry in enumerate(value):
                         walk(entry, f"{json_path}.{key}[{i}]", ancestors + [node], entry)

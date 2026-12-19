@@ -244,6 +244,29 @@ def test_an_unverified_marker_blocks_the_gate(tmp_path):
     assert "UNVERIFIED" in result.stdout
 
 
+@pytest.mark.parametrize("field", ["pass_set", "test_files_unresolved"])
+def test_scorecard_test_ids_are_not_unresolved_claims(tmp_path, field):
+    path = tmp_path / "ratchet-scorecard.json"
+    path.write_text(json.dumps({
+        field: [
+            "pytest::tests.test_markers::test_claim[TBD: confirm]",
+            "pytest::tests.test_markers::test_claim[UNVERIFIED: confirm]",
+            "pytest::tests.test_markers::test_claim[PLACEHOLDER]",
+            "pytest::tests.test_markers::test_claim[UNRESOLVED]",
+        ],
+        "notes": "TBD: confirm the suite configuration",
+        "quality": {"notes": "UNRESOLVED: confirm the metric"},
+    }))
+    report = check_unresolved.scan_report([tmp_path])
+    assert [(f.location, f.marker) for f in report.findings] == [
+        ("notes", "TBD"), ("quality.notes", "UNRESOLVED"),
+    ]
+    assert report.files_scanned == 1
+    # The exception is for generated scorecard fields, not arbitrary artifacts.
+    path.rename(tmp_path / "contracts.json")
+    assert len(check_unresolved.scan([tmp_path])) == 6
+
+
 def _ticket_refs(*refs):
     return [{"type": "ticket", "ref": ref} for ref in refs]
 

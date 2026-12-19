@@ -249,7 +249,7 @@ own state) — never hand-maintained:
 
 ```bash
 # Write/refresh the sidecar from the CURRENT scan (only actually writes if the
-# requested --gate passes; a failing gate leaves the file untouched):
+# requested --gate passes; a failing gate does not revalidate links):
 python3 "$CW_HOME/scripts/check_traceability.py" docs/epics/<slug> --source . \
     --gate coverage --write-links --format text
 
@@ -291,7 +291,22 @@ loosening `id_pattern` lets non-canonical IDs into the registry that the join
 would then have to guess about.
 
 On every run, if a sidecar exists at the resolved location, each recorded link
-is compared against the ID's CURRENT definition hash. A mismatch is **SUSPECT**
+records a `definition_hash_version` alongside its digest. This fingerprints
+the shared hashing, ID grammar, and epic aggregation sources independently of
+the gate's `scanner_version`. Missing versions are legacy hashes. When the
+hashing version differs, `check_traceability` re-hashes measured targets and
+saves the migrated sidecar before comparing. This also happens without
+`--write-links`: it preserves the existing links and validation provenance,
+and leaves targets outside the scanned epic untouched. It does not validate
+new annotations. A gate failure still prevents `--write-links` revalidation.
+
+Migration establishes a new baseline: a text edit made at the same time as a
+hashing-version change cannot be distinguished from the algorithm change.
+Subsequent definition edits are compared normally. Other readers, including
+the ratchet, skip incompatible digests until that baseline is migrated.
+
+With matching hashing versions, each recorded link is compared against the
+ID's CURRENT definition hash. A mismatch is **SUSPECT**
 — reported in `suspect_links`/`suspect_contracts`, distinct from both dangling
 (the ID doesn't exist at all) and uncovered/untested (no link exists): here a
 link exists, its claim about the contract is just stale. Rewording the

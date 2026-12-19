@@ -590,6 +590,45 @@ def test_write_links_sidecar_records_current_definition_hashes(tmp_path):
     assert reloaded == body
 
 
+@pytest.mark.parametrize("old_version", [None, "previous-hashing-algorithm"], ids=["legacy", "version-change"])
+def test_hash_version_change_rehashes_stored_links_before_comparing(tmp_path, old_version):
+    epic = _epic_with_ctr(tmp_path)
+    src = _src_guarding_ctr(tmp_path)
+    path = tmp_path / "trace-links.json"
+    body = ct.write_links_sidecar(epic, src, path)
+    for link in body["links"]:
+        link["definition_hash"] = "digest-from-previous-algorithm"
+        if old_version is None:
+            link.pop("definition_hash_version", None)
+        else:
+            link["definition_hash_version"] = old_version
+    # A sidecar can cover several epics. Migrating this epic must not stamp
+    # another epic's unmeasured hash with the new version or drop its link.
+    other = {**body["links"][0], "target": "CTR-other-001"}
+    body["links"].append(other)
+    write_sidecar(path, body)
+
+    assert ct.check(epic, src, links_path=path).suspect_links == []
+    migrated = load_sidecar(path)
+    assert migrated["links"][-1] == other
+    expected = hash_epic_definitions(epic)["CTR-order-001"]
+    assert all(link["definition_hash"] == expected for link in migrated["links"][:-1])
+    assert all(link.get("definition_hash_version") not in (None, old_version)
+               for link in migrated["links"][:-1])
+    assert {k: v for k, v in migrated.items() if k != "links"} == {
+        k: v for k, v in body.items() if k != "links"
+    }
+
+    # Changing scanner provenance alone must never reset comparable hashes.
+    migrated["scanner_version"] = "another-scanner-build"
+    write_sidecar(path, migrated)
+    _epic_with_ctr(tmp_path, reworded=True)
+    report = ct.check(epic, src, links_path=path)
+    assert len(report.suspect_links) == 2
+    assert report.suspect_contracts == ["CTR-order-001"]
+    assert load_sidecar(path) == migrated
+
+
 def test_cli_write_links_writes_sidecar_only_when_gate_passes(tmp_path):
     epic = _epic_with_ctr(tmp_path)
     src = _src_guarding_ctr(tmp_path)

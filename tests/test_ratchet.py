@@ -670,7 +670,11 @@ def test_skipped_quality_snapshot_never_regresses(tmp_path):
 
 
 def _write_sidecar(cfg, links):
+    from chief_wiggum.hashing import definition_hash_version
     from chief_wiggum.trace_links import write_sidecar
+    # These fixtures exercise wording drift with comparable digests. Legacy
+    # digests have no version and deliberately cannot establish that drift.
+    links = [{**link, "definition_hash_version": definition_hash_version()} for link in links]
     write_sidecar(cfg.repo / ratchet.SIDECAR_RELPATH, {"links": links})
 
 

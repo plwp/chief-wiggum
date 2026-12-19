@@ -160,6 +160,7 @@ from chief_wiggum.trace_links import (  # noqa: E402
     find_suspect_links,
     load_justifications,
     load_sidecar,
+    rehash_sidecar,
     write_sidecar,
 )
 
@@ -970,6 +971,8 @@ def check(
         # epic dir on every call that passes --links (i.e. every normal run).
         current_hashes = epic_model.definition_hashes
         sidecar = load_sidecar(links_path)
+        if rehash_sidecar(sidecar, current_hashes):
+            write_sidecar(links_path, sidecar)
         report.suspect_links = find_suspect_links(sidecar, current_hashes)
         report.suspect_contracts = sorted({link["target"] for link in report.suspect_links})
 
