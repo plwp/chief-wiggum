@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 
 import git_safety
@@ -69,18 +70,86 @@ def test_assert_worktree_rejects_main_checkout(tmp_path):
         gitops.assert_worktree(tmp_path, tmp_path, runner=runner)
 
 
-def test_assert_worktree_accepts_distinct_paths(tmp_path):
-    wt = tmp_path / "wt"
-    main = tmp_path / "main"
-    wt.mkdir()
+def _git(repo, *args):
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True,
+    )
+
+
+@pytest.fixture
+def worktree_repo(tmp_path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    main = tmp_path / "main repo"
+    wt = tmp_path / "worker"
     main.mkdir()
+    _git(main, "init", "-q", "-b", "main")
+    _git(
+        main, "-c", "user.name=CW Test", "-c", "user.email=cw@example.invalid",
+        "commit", "-q", "--allow-empty", "-m", "initial",
+    )
+    _git(main, "worktree", "add", "-q", "-b", "worker", str(wt))
+    return main, wt
+
+
+def test_assert_worktree_accepts_distinct_paths(worktree_repo, tmp_path, monkeypatch):
+    main, wt = worktree_repo
+    assert gitops.assert_worktree(wt, main) == wt.resolve()
+
+    # Git reports a relative common directory in the main checkout, and an
+    # absolute one in linked worktrees. Aliases and caller cwd must not matter.
+    alias = tmp_path / "main alias"
+    alias.symlink_to(main, target_is_directory=True)
+    nested = wt / "nested"
+    nested.mkdir()
+    monkeypatch.chdir(tmp_path)
+    assert gitops.assert_worktree("worker/nested", "main alias") == wt.resolve()
+
+
+@pytest.mark.parametrize("failed_repo", ["main", "worktree"])
+def test_assert_worktree_rejects_common_dir_git_error(worktree_repo, failed_repo):
+    main, wt = worktree_repo
+    failed_path = main if failed_repo == "main" else wt
 
     def run(args, **kwargs):
-        # Return the toplevel matching the cwd we were called with.
-        return subprocess.CompletedProcess(args, 0, stdout=kwargs["cwd"], stderr="")
+        if "--git-common-dir" in args and kwargs["cwd"] == str(failed_path):
+            return subprocess.CompletedProcess(args, 128, stdout="", stderr="git query failed")
+        return subprocess.run(args, **kwargs)
 
-    root = gitops.assert_worktree(wt, main, runner=run)
-    assert root == wt.resolve()
+    with pytest.raises(gitops.GitSafetyError, match="cannot resolve common git directory"):
+        gitops.assert_worktree(wt, main, runner=run)
+
+
+@pytest.mark.parametrize("other_kind", ["checkout", "worktree", "clone"])
+@pytest.mark.parametrize("explicit_worktree", [False, True], ids=["cwd", "explicit"])
+def test_cli_assert_worktree_rejects_other_repository(
+    worktree_repo, tmp_path, monkeypatch, capsys, other_kind, explicit_worktree,
+):
+    main, _ = worktree_repo
+    other = tmp_path / "other"
+    if other_kind == "clone":
+        _git(tmp_path, "clone", "-q", str(main), str(other))
+    else:
+        other.mkdir()
+        _git(other, "init", "-q", "-b", "main")
+        if other_kind == "worktree":
+            _git(
+                other, "-c", "user.name=CW Test", "-c", "user.email=cw@example.invalid",
+                "commit", "-q", "--allow-empty", "-m", "initial",
+            )
+            linked = tmp_path / "other-worker"
+            _git(other, "worktree", "add", "-q", "-b", "worker", str(linked))
+            other = linked
+
+    monkeypatch.chdir(other if not explicit_worktree else tmp_path)
+    args = ["assert-worktree", "--main", str(main)]
+    if explicit_worktree:
+        args += ["--worktree", str(other)]
+
+    assert git_safety.main(args) == 1
+    output = capsys.readouterr()
+    assert "different repository" in output.err
+    assert "OK:" not in output.out
 
 
 # --- fast-forward -----------------------------------------------------------
