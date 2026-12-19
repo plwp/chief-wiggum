@@ -648,7 +648,7 @@ Not done until all checks pass.
 
 1. `gh pr checks <pr_number> --repo "$owner_repo" --watch`. If the repo has no CI, say "no remote CI" in the summary; a local run is not a substitute that can be reported as green.
 2. Fix any failure — pre-existing ones included — push, re-check, repeat.
-3. Whenever this flow pushes or merges to `$DEFAULT_BRANCH`, wait for the remote verdict on that sha: `"${CW_PY:-python3}" "$CW_HOME/scripts/remote_ci.py" wait --repo "$owner_repo" --sha "<merged sha>" --branch "$DEFAULT_BRANCH"`. Exit 1 (RED) is stop-the-line: nothing else merges until it is green. Exit 3 (NO_CI) goes in the summary.
+3. Whenever this flow pushes or merges to `$DEFAULT_BRANCH`, wait for the remote verdict on that sha: `"${CW_PY:-python3}" "$CW_HOME/scripts/remote_ci.py" wait --repo "$owner_repo" --sha "<merged sha>" --branch "$DEFAULT_BRANCH"`. `--sha` accepts 7–40 hexadecimal characters and resolves short ids in the target repository. Do not pipe the verdict through `tail`, `head`, or another command: the pipeline can hide its nonzero exit status. Run it directly and check its exit code. Exit 1 (RED) is stop-the-line: nothing else merges until it is green. Exit 2 (PENDING, including "no run appeared") is not green: keep waiting or investigate, and do not merge on top. Exit 3 (NO_CI) goes in the summary.
 3. Then the final summary: what was implemented; CI status and TDD stats; review feedback addressed/deferred; checklist scorecard; browser-use results; pre-existing fixes; traceability update; lingering questions; the PR URL.
 
 ### Step 13: Update traceability matrix

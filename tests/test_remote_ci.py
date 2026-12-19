@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
+import pytest
 import remote_ci as rc
 
-SHA = "23e9399abcdef0123456789"
+SHA = "23e9399" + "a" * 33
 
 
 def _gh(runs_by_poll, workflows=1, tip=SHA):
@@ -24,7 +28,9 @@ def _gh(runs_by_poll, workflows=1, tip=SHA):
             return tip + "\n"
         if args[:2] == ["run", "list"]:
             assert "--commit" in args
-            return json.dumps(next(polls))
+            runs = next(polls)
+            # GitHub's head_sha filter requires the complete commit id.
+            return json.dumps(runs if args[args.index("--commit") + 1] == tip else [])
         raise AssertionError(args)
 
     gh.calls = calls
@@ -94,6 +100,52 @@ def test_branch_tip_is_resolved_when_no_sha_given():
     assert code == rc.GREEN and "feedface00" in out
     run_list = next(c for c in gh.calls if c[:2] == ["run", "list"])
     assert run_list[run_list.index("--commit") + 1] == "feedface00"
+
+
+@pytest.mark.parametrize("length", [7, 12, 39])
+def test_abbreviated_sha_finds_existing_run(length):
+    gh = _gh([[_run("completed", "success")]])
+    code, out = _wait(gh, sha=SHA[:length], appear_timeout=0)
+    assert code == rc.GREEN and "GREEN" in out
+
+
+@pytest.mark.parametrize("sha", ["", "a", "abcdef", "notasha", "a" * 41])
+def test_invalid_sha_is_refused_before_lookup(sha):
+    gh = _gh([[_run("completed", "success")]])
+    code, out = _wait(gh, sha=sha, appear_timeout=0)
+    assert code == rc.ERROR and "7" in out and "hex" in out.lower()
+    assert not gh.calls
+
+
+def test_unresolvable_short_sha_reports_error():
+    original = _gh([[_run("completed", "success")]])
+
+    def gh(args):
+        if args[0] == "api" and "/commits/" in args[1]:
+            raise rc.GhError("HTTP 422: ambiguous commit id")
+        return original(args)
+
+    code, out = _wait(gh, sha=SHA[:7], appear_timeout=0)
+    assert code == rc.ERROR and "ambiguous commit id" in out
+
+
+@pytest.mark.parametrize("runs", [[], [_run("in_progress")]], ids=["no-run", "running"])
+def test_pending_cli_exits_two(tmp_path, monkeypatch, runs):
+    gh = tmp_path / "gh"
+    gh.write_text(
+        f"#!{sys.executable}\n"
+        "import json, sys\n"
+        f"print(json.dumps({runs!r}) if sys.argv[1:3] == ['run', 'list'] else '1')\n"
+    )
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
+    proc = subprocess.run(
+        [sys.executable, str(Path(rc.__file__)), "wait", "--repo", "o/r", "--sha", SHA,
+         "--timeout", "0", "--appear-timeout", "0"],
+        capture_output=True, text=True, check=False,
+    )
+    assert "remote CI: PENDING" in proc.stdout
+    assert proc.returncode == 2
 
 
 def test_gh_failure_is_an_error_not_a_pass():
