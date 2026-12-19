@@ -242,3 +242,195 @@ def test_an_unverified_marker_blocks_the_gate(tmp_path):
         capture_output=True, text=True)
     assert result.returncode == 1
     assert "UNVERIFIED" in result.stdout
+
+
+def _ticket_refs(*refs):
+    return [{"type": "ticket", "ref": ref} for ref in refs]
+
+
+def test_canonical_ticket_and_criterion_refs_override_parent_ownership(tmp_path):
+    refs = ["43", "gh:acme/app#52", "acme/app#63", "local:docs/issues/0074.md"]
+    provenance = [
+        entry
+        for ref in refs
+        for entry in (
+            {"type": "ticket", "ref": ref},
+            {"type": "acceptance_criterion", "ref": f"{ref} AC-1"},
+        )
+    ]
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "entities": [{"derived_from": _ticket_refs("#99"), "fields": [{
+            "notes": "TBD: confirm source", "derived_from": provenance,
+        }]}],
+    }))
+
+    findings = check_unresolved.scan([tmp_path])
+
+    assert len(findings) == 1
+    assert findings[0].tickets == [entry["ref"] for entry in provenance]
+    assert check_unresolved.blocked_tickets(findings) == dict.fromkeys(refs, 1)
+
+
+def test_malformed_ticket_ref_is_preserved_instead_of_blame_falling_to_parent(tmp_path):
+    ref = "other:acme/app#43"
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "entities": [{"derived_from": _ticket_refs("#99"), "fields": [{
+            "notes": "TBD: confirm source",
+            "derived_from": [*_ticket_refs(ref), {"type": "acceptance_criterion", "ref": "AC-1"}],
+        }]}],
+    }))
+
+    findings = check_unresolved.scan([tmp_path])
+
+    assert len(findings) == 1
+    assert findings[0].tickets == [ref]
+    assert check_unresolved.blocked_tickets(findings) == {ref: 1}
+
+
+def test_nine_unknowns_block_only_the_four_tickets_they_belong_to(tmp_path):
+    """Synthetic nine-ticket epic: local ownership must beat epic provenance."""
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "derived_from": _ticket_refs("#9", "#10", "#12", "#13", "#14", "#16", "#17", "#18", "#19"),
+        "entities": [
+            {"name": "Inventory", "derived_from": _ticket_refs("#9"), "fields": [{
+                "name": "freshness", "notes": "TBD: freshness limit",
+                "derived_from": [{"type": "acceptance_criterion", "ref": "#18 AC-1"}],
+            }]},
+            {"name": "Mirror", "derived_from": _ticket_refs("#14", "#16"), "operations": [
+                {"name": "ingress", "derived_from": _ticket_refs("#14"),
+                 "preconditions": ["TBD: confirm ingress"]},
+                {"name": "replay", "derived_from": _ticket_refs("#16"),
+                 "preconditions": ["TBD: confirm replay window"]},
+            ]},
+            {"name": "Clock", "derived_from": _ticket_refs("#18"), "fields": [
+                {"name": "offset", "notes": "TBD: clock offset"},
+                {"name": "skew", "notes": "TBD: permitted skew"},
+            ]},
+            {"name": "Evaluation", "derived_from": _ticket_refs("#19"), "operations": [{
+                "name": "evaluate", "preconditions": ["TBD: thresholds", "TBD: platform contract"],
+                "postconditions": ["TBD: retained artifacts", "TBD: incident evidence"],
+            }]},
+        ],
+    }))
+    result = _run(str(tmp_path), "--format", "json")
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["count"] == 9
+    assert payload["blocked_tickets"] == {"#14": 1, "#16": 1, "#18": 3, "#19": 4}
+    assert payload["findings"][0]["tickets"] == ["#18 AC-1"]
+
+
+def test_nearest_provenance_keeps_shared_owners_and_inherits_through_non_ticket_refs(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "derived_from": _ticket_refs("#1", "#2", "#3"),
+        "entities": [{
+            "name": "Order", "derived_from": _ticket_refs("#2", "#3"),
+            "fields": [{
+                "name": "total", "notes": "TBD: confirm units",
+                "derived_from": [{"type": "observed_fact", "ref": "FACT-17"}],
+            }],
+            "operations": [{
+                "name": "charge", "derived_from": _ticket_refs("#1"),
+                "preconditions": [{
+                    "description": "TBD: confirm limit",
+                    "derived_from": [{"type": "acceptance_criterion", "ref": "#3 AC-2"}],
+                }],
+            }],
+        }],
+    }))
+    findings = check_unresolved.scan_json(tmp_path / "contracts.json")
+    assert [f.tickets for f in findings] == [["#2", "#3"], ["#3 AC-2"]]
+    assert check_unresolved.blocked_tickets(findings) == {"#2": 1, "#3": 2}
+
+
+def test_epic_provenance_does_not_claim_unowned_entities(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "derived_from": _ticket_refs("#1", "#2"),
+        "notes": "TBD: epic-wide decision",
+        "entities": [{"name": "Unowned", "fields": [{"notes": "TBD: source"}]}],
+    }))
+    findings = check_unresolved.scan([tmp_path])
+    assert [(f.location, f.tickets) for f in findings] == [
+        ("notes", ["#1", "#2"]), ("entities[0].fields[0].notes", []),
+    ]
+    assert check_unresolved.blocked_tickets(findings) == {"#1": 1, "#2": 1}
+
+
+def test_acceptance_criteria_count_once_per_ticket_per_marker(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "derived_from": [
+            *_ticket_refs("#14"),
+            {"type": "acceptance_criterion", "ref": "#14 AC-1"},
+            {"type": "acceptance_criterion", "ref": "#14 AC-2"},
+        ],
+        "notes": "TBD: signing policy",
+    }))
+    (tmp_path / "notes.md").write_text("TBD: replay policy (#14, #14, #16)\n")
+    findings = check_unresolved.scan([tmp_path])
+    assert check_unresolved.blocked_tickets(findings) == {"#14": 2, "#16": 1}
+    assert findings[0].tickets == ["#14", "#14 AC-1", "#14 AC-2"]
+
+
+def test_marker_in_provenance_description_belongs_only_to_its_named_ticket(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "derived_from": [*_ticket_refs("#1"), {
+            "type": "acceptance_criterion", "ref": "#2 AC-1", "description": "TBD: confirm source",
+        }],
+    }))
+    findings = check_unresolved.scan([tmp_path])
+    assert [(f.location, f.tickets) for f in findings] == [
+        ("derived_from[1].description", ["#2 AC-1"]),
+    ]
+    assert check_unresolved.blocked_tickets(findings) == {"#2": 1}
+
+
+def test_acceptance_criterion_without_ticket_inherits_entity_ownership(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "entities": [{"name": "Order", "derived_from": _ticket_refs("#14"), "fields": [{
+            "notes": "TBD: confirm units",
+            "derived_from": [{"type": "acceptance_criterion", "ref": "AC-1"}],
+        }]}],
+    }))
+    findings = check_unresolved.scan([tmp_path])
+    assert findings[0].tickets == ["#14"]
+    assert check_unresolved.blocked_tickets(findings) == {"#14": 1}
+
+
+def test_entity_owners_are_inherited_in_a_top_level_list(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps([{
+        "name": "Order", "derived_from": _ticket_refs("#14"),
+        "fields": [{"notes": "TBD: confirm units"}],
+    }]))
+    findings = check_unresolved.scan([tmp_path])
+    assert findings[0].tickets == ["#14"]
+    assert check_unresolved.blocked_tickets(findings) == {"#14": 1}
+
+
+def test_domain_ticket_type_does_not_hide_the_fields_own_provenance(tmp_path):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "entities": [{"name": "Order", "derived_from": _ticket_refs("#1"), "fields": [{
+            "name": "linked_ticket", "type": "ticket", "notes": "TBD: confirm relationship",
+            "derived_from": _ticket_refs("#2"),
+        }]}],
+    }))
+    findings = check_unresolved.scan([tmp_path])
+    assert findings[0].tickets == ["#2"]
+    assert check_unresolved.blocked_tickets(findings) == {"#2": 1}
+
+
+@pytest.mark.parametrize("output_format", ["json", "text"])
+def test_cli_lists_unattributed_markers_without_blocking_unrelated_tickets(tmp_path, output_format):
+    (tmp_path / "contracts.json").write_text(json.dumps({
+        "entities": [{"name": "Unowned", "notes": "TBD: confirm source"}],
+    }))
+    (tmp_path / "notes.md").write_text("UNRESOLVED: confirm region\n")
+    result = _run(str(tmp_path), "--format", output_format)
+    assert result.returncode == 1
+    if output_format == "json":
+        payload = json.loads(result.stdout)
+        assert payload["blocked_tickets"] == {}
+        assert payload["unattributed"] == payload["findings"]
+        assert len(payload["unattributed"]) == 2
+    else:
+        assert result.stdout.count("[unattributed]") == 2
+        assert "Tickets blocked" not in result.stdout
