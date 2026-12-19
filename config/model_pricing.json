@@ -120,6 +120,23 @@
       "verified": true,
       "as_of": "2026-06-04"
     },
+    "gpt-6.3-astra": {
+      "input_per_mtok": 8.0,
+      "output_per_mtok": 40.0,
+      "cache_read_per_mtok": 0.4,
+      "cache_write_per_mtok": 10.0,
+      "provider": "openai",
+      "verified": true,
+      "as_of": "2026-12-19",
+      "source": "developers.openai.com/api/docs/pricing (Standard tier, short context <=272K input tokens), read 2026-12-19",
+      "note": "cached input 0.40/MTok; 30m cache write 10.0/MTok (12h write is 2x that); reasoning tokens are billed as output and are already inside output_tokens; Fast/Ultrafast/Batch tiers not modelled (Codex runs service_tier default)",
+      "long_context": {
+        "over_input_tokens": 272000,
+        "input_per_mtok": 16.0,
+        "cache_read_per_mtok": 0.8,
+        "output_per_mtok": 60.0
+      }
+    },
     "gpt-6-astra": {
       "input_per_mtok": 10.0,
       "output_per_mtok": 50.0,

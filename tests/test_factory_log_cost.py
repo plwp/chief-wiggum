@@ -640,6 +640,18 @@ def test_shipped_pricing_prices_the_gpt6_codex_models():
         assert row["long_context"]["over_input_tokens"] == 272000
 
 
+def test_shipped_pricing_prices_gpt_6_3_astra():
+    # read from developers.openai.com/api/docs/pricing on 2026-12-19: Standard, short 8/40 (cached 0.40), long 16/60 (0.80)
+    row = factory_log.load_pricing()["gpt-6.3-astra"]
+    assert (row["input_per_mtok"], row["output_per_mtok"], row["cache_read_per_mtok"]) == (8.0, 40.0, 0.4)
+    assert "developers.openai.com" in row["source"] and row["as_of"] == "2026-12-19"
+    long = row["long_context"]
+    assert (long["over_input_tokens"], long["input_per_mtok"], long["output_per_mtok"],
+            long["cache_read_per_mtok"]) == (272000, 16.0, 60.0, 0.8)
+    assert factory_log.cost_for_usage("gpt-6.3-astra", 100_000, 10_000, cache_read=100_000) == pytest.approx(
+        100_000 * 8e-6 + 10_000 * 40e-6 + 100_000 * 0.4e-6)
+
+
 def test_shipped_pricing_prices_claude_fable_5_2():
     row = factory_log.load_pricing()["claude-fable-5-2"]
     assert (row["input_per_mtok"], row["output_per_mtok"], row["cache_read_per_mtok"]) == (8.0, 40.0, 0.2)
