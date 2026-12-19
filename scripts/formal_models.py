@@ -28,6 +28,7 @@ import sys
 from collections import defaultdict, deque
 from dataclasses import dataclass
 from pathlib import Path
+from pprint import pformat
 from typing import Any
 
 try:
@@ -626,6 +627,46 @@ def _render_precondition_go(pre: dict, op: dict) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
+def contract_metadata(contracts: dict) -> dict:
+    """Collect declared defaults and decisions, keyed by entity and JSON pointer.
+
+    Walk only contract nodes: an arbitrary JSON default may itself contain keys
+    named ``derived_from`` or ``fields`` without declaring contract provenance.
+    """
+    defaults = {}
+    for entity in contracts.get("entities", []):
+        values = {field["name"]: field["default"] for field in entity.get("fields", [])
+                  if "default" in field}
+        if values:
+            defaults[entity["name"]] = values
+
+    decisions = {}
+
+    def visit(node: dict, pointer: str) -> None:
+        sources = [source for source in node.get("derived_from", [])
+                   if source["type"] == "decision"]
+        if sources:
+            decisions[pointer] = sources
+        for key in ("entities", "fields", "operations", "preconditions", "postconditions", "invariants"):
+            for index, child in enumerate(node.get(key, [])):
+                visit(child, f"{pointer}/{key}/{index}")
+
+    visit(contracts, "")
+    return {"field_defaults": defaults, "decision_sources": decisions}
+
+
+def _contract_metadata_python(contracts: dict) -> list[str]:
+    metadata = contract_metadata(contracts)
+    if not any(metadata.values()):
+        return []
+    return [
+        "# Declared field defaults and recorded decisions (source JSON pointers).",
+        f"FIELD_DEFAULTS = {pformat(metadata['field_defaults'], sort_dicts=False)}",
+        f"DECISION_SOURCES = {pformat(metadata['decision_sources'], sort_dicts=False)}",
+        "",
+    ]
+
+
 def generate_deal_decorators(contracts: dict) -> str:
     """Generate Python deal decorator stubs from contract definitions."""
     lines = [
@@ -637,6 +678,7 @@ def generate_deal_decorators(contracts: dict) -> str:
         "import deal",
         "",
     ]
+    lines.extend(_contract_metadata_python(contracts))
 
     for entity in contracts.get("entities", []):
         entity_name = entity["name"]
@@ -698,6 +740,7 @@ def generate_guards_python(contracts: dict) -> str:
         '"""',
         "",
     ]
+    lines.extend(_contract_metadata_python(contracts))
 
     for entity in contracts.get("entities", []):
         for op in entity.get("operations", []):
@@ -745,6 +788,15 @@ def generate_guards_go(contracts: dict) -> str:
         'import "fmt"',
         "",
     ]
+    metadata = contract_metadata(contracts)
+    if any(metadata.values()):
+        # JSON strings preserve arbitrary defaults, including nested values and
+        # explicit null, without guessing Go field types from the model's prose.
+        for name, key in (("FieldDefaultsJSON", "field_defaults"),
+                          ("DecisionSourcesJSON", "decision_sources")):
+            encoded = json.dumps(metadata[key], ensure_ascii=False)
+            lines.append(f"const {name} = {json.dumps(encoded, ensure_ascii=False)}")
+        lines.append("")
 
     for entity in contracts.get("entities", []):
         for op in entity.get("operations", []):

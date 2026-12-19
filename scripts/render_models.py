@@ -252,6 +252,22 @@ def render_ui_spec_human(spec: dict) -> str:
     return "\n".join(lines)
 
 
+def _contract_json_cell(value) -> str:
+    """JSON data on one Markdown table line, with table/code delimiters escaped."""
+    return json.dumps(value, ensure_ascii=False).replace("|", "&#124;").replace("`", "&#96;")
+
+
+def _render_contract_decisions(contracts: dict) -> list[str]:
+    decisions = fm.contract_metadata(contracts)["decision_sources"]
+    if not decisions:
+        return []
+    lines = ["## Recorded Decisions", ""]
+    for pointer, sources in decisions.items():
+        for source in sources:
+            lines.append(f"- `{pointer}`: {_contract_json_cell(source)}")
+    return [*lines, ""]
+
+
 def render_contracts_human(contracts: dict) -> str:
     """Render contract definitions to prose markdown matching /architect format."""
     lines = []
@@ -266,8 +282,11 @@ def render_contracts_human(contracts: dict) -> str:
 
         # Fields table
         lines.append("### Canonical Fields")
-        lines.append("| Field | Type | Required | Source of Truth | Notes |")
-        lines.append("|-------|------|----------|-----------------|-------|")
+        has_defaults = any("default" in field for field in entity.get("fields", []))
+        default_header = " Default |" if has_defaults else ""
+        default_separator = "---------|" if has_defaults else ""
+        lines.append(f"| Field | Type | Required |{default_header} Source of Truth | Notes |")
+        lines.append(f"|-------|------|----------|{default_separator}-----------------|-------|")
         for f in entity.get("fields", []):
             req = f.get("required", "optional")
             if req == "conditional" and f.get("required_when"):
@@ -276,7 +295,8 @@ def render_contracts_human(contracts: dict) -> str:
             notes = f.get("notes", "—")
             if f.get("immutable"):
                 notes = "immutable" + (f"; {notes}" if notes != "—" else "")
-            lines.append(f"| {f['name']} | {f['type']} | {req} | {sot} | {notes} |")
+            default = f" {_contract_json_cell(f['default']) if 'default' in f else '—'} |" if has_defaults else ""
+            lines.append(f"| {f['name']} | {f['type']} | {req} |{default} {sot} | {notes} |")
         lines.append("")
 
         # Operations
@@ -316,6 +336,7 @@ def render_contracts_human(contracts: dict) -> str:
         if entity.get("invariants"):
             lines.append("")
 
+    lines.extend(_render_contract_decisions(contracts))
     return "\n".join(lines)
 
 
@@ -499,6 +520,16 @@ def render_test_view(model: dict, output_dir: Path, schema_type: str) -> list[st
             "Generated from formal contracts. Each operation has precondition and postcondition checks.",
             "",
         ]
+
+        defaults = fm.contract_metadata(model)["field_defaults"]
+        if defaults:
+            lines.extend(["## Field Default Tests", ""])
+            for entity_name, fields in defaults.items():
+                for field_name, value in fields.items():
+                    lines.append(f"- [ ] Verify `{entity_name}.{field_name}` defaults to "
+                                 f"`{_contract_json_cell(value)}` when omitted")
+            lines.append("")
+        lines.extend(_render_contract_decisions(model))
 
         for entity in model.get("entities", []):
             for op in entity.get("operations", []):

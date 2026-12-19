@@ -78,6 +78,9 @@
           "default": "optional",
           "description": "'always' = non-null in all states; 'conditional' = required in specific states (see required_when); 'optional' = may be null"
         },
+        "default": {
+          "description": "Declared default value for this field. Accepts any JSON value, including explicit null; omission means no default is declared. Available to generated guards as FIELD_DEFAULTS[entity_name][field_name]."
+        },
         "required_when": {
           "type": "string",
           "description": "Condition under which this field is required (e.g., 'status >= pending'). Only meaningful when required='conditional'."
@@ -220,8 +223,8 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["ticket", "acceptance_criterion", "epic_invariant", "observed_fact", "api_doc", "user_input"],
-          "description": "What kind of source this traces back to"
+          "enum": ["ticket", "acceptance_criterion", "epic_invariant", "observed_fact", "api_doc", "user_input", "decision"],
+          "description": "What kind of source this traces back to; decision cites a recorded decision (for example, an ADR) via ref"
         },
         "ref": {
           "type": "string",
