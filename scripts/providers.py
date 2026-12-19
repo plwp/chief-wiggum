@@ -613,6 +613,7 @@ class ProviderResult:
     tokens_out: int | None = None
     usage_status: str | None = None
     resolved_model: str | None = None
+    repo_scope: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -627,6 +628,7 @@ class ProviderResult:
             "tokens_out": self.tokens_out,
             "usage_status": self.usage_status,
             "resolved_model": self.resolved_model,
+            "repo_scope": self.repo_scope or {"scope": "none", "root": None, "audit": "unavailable", "outside_reads": []},
         }
 
 
@@ -930,7 +932,8 @@ class QuorumManifest:
     @property
     def ok(self) -> bool:
         """True iff every required provider produced valid output."""
-        return all(r.status == "ok" for r in self.results if r.required)
+        return (all(r.status == "ok" for r in self.results if r.required)
+                and not any((r.repo_scope or {}).get("outside_reads") for r in self.results))
 
     @property
     def failed_required(self) -> list[str]:
@@ -984,6 +987,7 @@ def _run_one_provider(
     last_error: str | None = None
     last_failure_kind: str | None = None
     attempt = 0
+    repo_scope = None
     # chief-wiggum#330: check ONCE, before the first call — never per-attempt
     # (the callable's signature doesn't change between attempts, and a
     # per-attempt check would be wasted introspection).
@@ -1003,6 +1007,9 @@ def _run_one_provider(
         except Exception as exc:  # noqa: BLE001 - any provider failure is retryable
             last_failure_kind = classify_failure(exc)
             last_error = f"execution failed: {exc}"
+            repo_scope = getattr(exc, "repo_scope", None)
+            if repo_scope and repo_scope.get("outside_reads"):
+                break  # never repeat a consult that crossed its read boundary
             continue
         # ``execute`` may return a bare string (the original contract, still
         # used by every pre-#319 caller/test) or a ``(text, usage)`` pair
@@ -1013,6 +1020,7 @@ def _run_one_provider(
             text, usage = outcome
         else:
             text, usage = outcome, None
+        repo_scope = getattr(usage, "repo_scope", None)
         problem = validate_output(text, min_bytes=min_bytes)
         if problem:
             last_error = problem
@@ -1029,11 +1037,13 @@ def _run_one_provider(
             tokens_out=getattr(usage, "tokens_out", None),
             usage_status=getattr(usage, "usage_status", None),
             resolved_model=getattr(usage, "resolved_model", None),
+            repo_scope=getattr(usage, "repo_scope", None),
         )
 
     err_path.write_text(last_error or "unknown error")
     return ProviderResult(
-        provider.name, required, "failed", None, attempt, last_error, str(err_path)
+        provider.name, required, "failed", None, attempt, last_error, str(err_path),
+        repo_scope=repo_scope,
     )
 
 

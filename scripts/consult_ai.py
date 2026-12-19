@@ -42,6 +42,7 @@ from pathlib import Path
 
 # Allow importing keychain from the same directory
 sys.path.insert(0, str(Path(__file__).parent))
+import repo_read_scope as read_scope
 from keychain import get_secret
 from providers import (
     DEFAULT_CONFIG,
@@ -244,6 +245,7 @@ class Usage:
     usage_status: str = "unavailable"
     cache_read: int | None = None    # cached input, NOT included in tokens_in
     cache_write: int | None = None   # cache-write input, NOT included in tokens_in
+    repo_scope: dict | None = None
     billing: str | None = None       # 'subscription' | 'api' | None (unknown)
 
 
@@ -498,6 +500,7 @@ def _parse_codex_usage(stdout: str, stderr: str, model_override: str | None) -> 
     return Usage(usage_status="unavailable", resolved_model=resolved)
 
 
+@read_scope.adapter("enforced", "codex")
 def consult_codex(
     prompt: str, model: str | None = None, cwd: str | None = None, timeout: int | None = None,
 ) -> tuple[str, Usage]:
@@ -517,10 +520,13 @@ def consult_codex(
 
     @cw-trace guards CTR-fh-010
     """
-    cmd = [
-        "codex", "exec", "--sandbox", "read-only",
-        "-c", 'model_reasoning_effort="high"',
-    ]
+    model = model or _codex_configured_model()
+    cmd = ["codex", "exec", "-c", 'model_reasoning_effort="high"']
+    if cwd:
+        cmd.extend(["--ignore-user-config", "--strict-config", *read_scope.codex_scope_args(cwd)])
+    else:
+        cmd.extend(["--sandbox", "read-only"])
+    prompt = read_scope.boundary_prompt(prompt, cwd)
     if model:
         cmd.extend(["--model", model])
     cmd.extend(["--json", "-"])  # JSON event stream; read prompt from stdin
@@ -533,7 +539,15 @@ def consult_codex(
     # propagates (CTR-fh-011 protects only the text and usage parsing below).
     failure = _codex_failure(out, err)
     if failure:
-        raise RuntimeError(f"codex turn failed: {failure}")
+        commands = [str(e["item"].get("command", "")) for e in _iter_jsonl_events(out, err)
+                    if isinstance(e.get("item"), dict) and e["item"].get("type") == "command_execution"]
+        report = read_scope.audit(cwd, "enforced", _codex_agent_text(out, err), commands,
+                                  observed=bool(commands))
+        if report["outside_reads"]:
+            raise read_scope.ScopeViolation(report)
+        error = RuntimeError(f"codex turn failed: {failure}")
+        error.repo_scope = report
+        raise error
     # @cw-trace guards CTR-fh-011 — BOTH text reconstruction and usage parsing
     # are best-effort: a drifted event shape must never turn a successful
     # provider call into a failed consult. If no agent_message text can be
@@ -551,7 +565,16 @@ def consult_codex(
             usage.billing = _codex_billing()
     except Exception:
         usage = Usage(usage_status="unavailable", resolved_model=model)
-    return text, usage
+    commands = []
+    observed = False
+    for event in _iter_jsonl_events(out, err):
+        item = event.get("item")
+        if not isinstance(item, dict):
+            continue
+        if item.get("type") == "command_execution":
+            observed = True
+            commands.append(str(item.get("command", "")))
+    return read_scope.finish(text, usage, cwd, "enforced", commands, observed=observed)
 
 
 def _gemini_usage_from_payload(payload: dict) -> Usage:
@@ -620,6 +643,7 @@ def _parse_gemini_output(stdout: str, stderr: str) -> tuple[str, Usage]:
     return stdout, Usage(usage_status="unavailable")
 
 
+@read_scope.adapter("requested", "gemini")
 def consult_gemini(
     prompt: str, model: str | None = None, cwd: str | None = None, timeout: int | None = None,
 ) -> tuple[str, Usage]:
@@ -636,6 +660,7 @@ def consult_gemini(
 
     @cw-trace guards CTR-fh-010
     """
+    prompt = read_scope.boundary_prompt(prompt, cwd)
     cmd = ["gemini", "--yolo", "--output-format", "json", "-p", ""]
     if model:
         cmd.extend(["-m", model])
@@ -646,9 +671,10 @@ def consult_gemini(
     # @cw-trace guards CTR-fh-011 — a usage-parsing exception never fails
     # the consult; fall back to the raw stdout as the response text.
     try:
-        return _parse_gemini_output(out, err)
+        text, usage = _parse_gemini_output(out, err)
     except Exception:
-        return out, Usage(usage_status="unavailable")
+        text, usage = out, Usage(usage_status="unavailable")
+    return read_scope.finish(text, usage, cwd, "requested")
 
 
 def _parse_vertex_usage(response, requested_model: str) -> Usage:
@@ -870,6 +896,7 @@ def _call_with_deadline(fn, timeout: int):
     return result["value"]
 
 
+@read_scope.adapter("enforced", "gemini_vertex")
 def consult_gemini_vertex(
     prompt: str, model: str | None = None, cwd: str | None = None, timeout: int | None = None,
 ) -> tuple[str, Usage]:
@@ -935,6 +962,7 @@ def consult_gemini_vertex(
     requested_model = model or DEFAULT_VERTEX_MODEL
     client = genai.Client(vertexai=True, project=project, location=location)
 
+    prompt = read_scope.boundary_prompt(prompt, cwd)
     touched = _touched_files_from_diff(prompt)
     file_blocks = _read_touched_files(cwd, touched)
     if file_blocks:
@@ -974,7 +1002,7 @@ def consult_gemini_vertex(
         usage = _parse_vertex_usage(response, requested_model)
     except Exception:
         usage = Usage(usage_status="unavailable", resolved_model=requested_model)
-    return text, usage
+    return read_scope.finish(text, usage, cwd, "enforced")
 
 
 def _claude_usage_from_payload(payload: dict, model_override: str | None) -> Usage:
@@ -1049,6 +1077,7 @@ def _parse_claude_output(stdout: str, stderr: str, model_override: str | None) -
     return stdout, Usage(usage_status="unavailable", resolved_model=model_override)
 
 
+@read_scope.adapter("enforced", "claude")
 def consult_claude(
     prompt: str, model: str | None = None, cwd: str | None = None, timeout: int | None = None,
 ) -> tuple[str, Usage]:
@@ -1060,7 +1089,11 @@ def consult_claude(
 
     @cw-trace guards CTR-fh-010
     """
-    cmd = ["claude", "-p", "--output-format", "json"]
+    prompt = read_scope.boundary_prompt(prompt, cwd)
+    cmd = ["claude", "-p", "--verbose", "--output-format", "stream-json"]
+    if cwd:
+        cmd.extend(["--restricted", "--tools", "Read,Glob,Grep", "--strict-mcp-config",
+                    "--permission-mode", "dontAsk", "--permission-prompts", "none"])
     if model:
         cmd.extend(["--model", model])
     out, err = _run_capture(
@@ -1068,10 +1101,18 @@ def consult_claude(
         cwd=cwd, tool="claude",
     )
     # @cw-trace guards CTR-fh-011
+    events = list(_iter_jsonl_events(out, err))
+    results = [e for e in events if e.get("type") == "result"]
     try:
-        return _parse_claude_output(out, err, model)
+        text, usage = _parse_claude_output(json.dumps(results[-1]) if results else out, err, model)
     except Exception:
-        return out, Usage(usage_status="unavailable", resolved_model=model)
+        text, usage = out, Usage(usage_status="unavailable", resolved_model=model)
+    plans, commands, observed = read_scope.claude_trace(events)
+    report = read_scope.audit(cwd, "enforced", "\n".join([text, *plans]), commands, observed=observed)
+    usage.repo_scope = report
+    if report["outside_reads"]:
+        raise read_scope.ScopeViolation(report)
+    return text, usage
 
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -1424,6 +1465,7 @@ def _stop_delegate_session(session: str) -> None:
         pass
 
 
+@read_scope.adapter("requested", "claude_interactive")
 def consult_claude_interactive(
     prompt: str, model: str | None = None, cwd: str | None = None, timeout: int | None = None,
     *, ticket: str | None = None, session: str | None = None,
@@ -1467,7 +1509,7 @@ def consult_claude_interactive(
     os.close(fd)
     prompt_file = Path(prompt_name)
     try:
-        prompt_file.write_text(prompt)
+        prompt_file.write_text(read_scope.boundary_prompt(prompt, cwd))
         effective_timeout = tool_timeout("claude-interactive", override=timeout)
         cmd = [
             sys.executable,
@@ -1496,7 +1538,8 @@ def consult_claude_interactive(
             if line.startswith("RESULT="):
                 result_path = Path(line.removeprefix("RESULT="))
                 if result_path.exists():
-                    return result_path.read_text(), Usage(usage_status="unavailable")
+                    return read_scope.finish(result_path.read_text(), Usage(usage_status="unavailable"),
+                                             cwd, "requested")
                 raise RuntimeError(f"claude-interactive result path does not exist: {result_path}")
         raise RuntimeError(f"claude-interactive completed without RESULT line: {stdout}")
     finally:
@@ -1827,22 +1870,26 @@ def main():
         # Create missing parent directories up front so writing the response —
         # success OR failure message — never fails with FileNotFoundError.
         out_path.parent.mkdir(parents=True, exist_ok=True)
+    scope_report = None
     try:
         extra = {"routing": ZDR_ROUTING} if getattr(args, "zdr", False) else {}
         output, usage = fn(prompt, model=args.model, cwd=args.cwd, timeout=args.timeout, **extra)
+        scope_report = usage.repo_scope or read_scope.no_scope()
         _emit_consult_telemetry(target, args.model, args.cwd, usage, ticket=args.ticket)
         if out_path:
             out_path.write_text(output)
             print(f"OK: {target} response written to {args.output}")
         else:
             print(output)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
+        scope_report = getattr(e, "repo_scope", None)
         msg = f"Timeout: {target} did not respond within {effective_timeout}s"
         if out_path:
             out_path.write_text(msg)
         print(msg, file=sys.stderr)
         sys.exit(1)
     except subprocess.CalledProcessError as e:
+        scope_report = getattr(e, "repo_scope", None)
         # In --json mode a provider CLI can report its error via stdout (e.g.
         # codex exec --json emits an {"type":"error",...} event there, not on
         # stderr) — fall back to stdout so the message is never blank.
@@ -1852,11 +1899,19 @@ def main():
         print(msg, file=sys.stderr)
         sys.exit(1)
     except Exception as e:
+        scope_report = getattr(e, "repo_scope", None)
         msg = f"Error: {e}"
         if out_path:
             out_path.write_text(msg)
         print(msg, file=sys.stderr)
         sys.exit(1)
+    finally:
+        if scope_report is not None:
+            report_json = json.dumps(scope_report, indent=2)
+            if out_path:
+                Path(str(out_path) + ".repo-scope.json").write_text(report_json + "\n")
+            else:
+                print("Repo read scope: " + report_json, file=sys.stderr)
 
 
 if __name__ == "__main__":

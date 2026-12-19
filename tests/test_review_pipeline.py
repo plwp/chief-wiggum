@@ -1117,7 +1117,9 @@ def test_run_review_reuses_prior_output_when_prompt_hash_is_unchanged(tmp_path, 
 
     def execute(provider, prompt, timeout_override=None):
         calls[provider.name] += 1
-        return "A substantive review with findings to report here."
+        from types import SimpleNamespace
+        return "A substantive review with findings to report here.", SimpleNamespace(repo_scope={
+            "scope": "requested", "root": str(tmp_path), "audit": "unavailable", "outside_reads": []})
 
     kwargs = dict(
         template=TEMPLATE, checklist=LONG_CHECKLIST, config={},
@@ -1143,7 +1145,9 @@ def test_run_review_reinvokes_only_the_previously_failed_provider(tmp_path, monk
         calls[provider.name] += 1
         if provider.name == "codex" and codex_should_fail["value"]:
             raise RuntimeError("transient codex failure")
-        return "A substantive review with findings to report here."
+        from types import SimpleNamespace
+        return "A substantive review with findings to report here.", SimpleNamespace(repo_scope={
+            "scope": "requested", "root": str(tmp_path), "audit": "unavailable", "outside_reads": []})
 
     kwargs = dict(
         template=TEMPLATE, checklist=LONG_CHECKLIST, config={},
@@ -1830,3 +1834,50 @@ def test_run_review_without_epic_slug_uses_whole_artifacts_unchanged(tmp_path, m
 
     assert "CTR-order-001" in captured["prompt"]
     assert "CTR-billing-005" in captured["prompt"]
+
+
+def test_outside_diff_artifact_is_inlined_for_checkout_scoped_reader(tmp_path, monkeypatch):
+    from dataclasses import replace
+    plan = _plan()
+    plan = replace(plan, required=tuple(replace(p, needs_inline_diff=False) for p in plan.required))
+    monkeypatch.setattr(review.providers, "plan_role", lambda r, c: plan)
+    worktree = tmp_path / "checkout"
+    worktree.mkdir()
+    captured = {}
+    def execute(provider, prompt, timeout_override=None):
+        captured[provider.name] = prompt
+        return "A substantive review with no findings to report here."
+    review.run_review(_ticket(), worktree, "main", tmp_path / "external-output",
+                      template=TEMPLATE, checklist=LONG_CHECKLIST, config={},
+                      execute=execute, runner=_memo_runner(worktree, "diff --git a/x b/x\n+UNIQUE_SCOPE_DIFF"))
+    assert "UNIQUE_SCOPE_DIFF" in captured[plan.required[0].name]
+    assert "Read it from:" not in captured[plan.required[0].name]
+
+
+def test_cached_review_without_scope_evidence_runs_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(review.providers, "plan_role", lambda r, c: _plan())
+    calls = []
+    def execute(provider, prompt, timeout_override=None):
+        calls.append(provider.name)
+        return "A substantive review without scope metadata."
+    kwargs = dict(template=TEMPLATE, checklist=LONG_CHECKLIST, config={},
+                  execute=execute, runner=_memo_runner(tmp_path))
+    review.run_review(_ticket(), tmp_path, "main", tmp_path / "out", **kwargs)
+    review.run_review(_ticket(), tmp_path, "main", tmp_path / "out", **kwargs)
+    assert len(calls) == 4
+
+
+def test_cached_review_preserves_scope_evidence(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(review.providers, "plan_role", lambda r, c: _plan())
+    report = {"scope": "requested", "root": str(tmp_path), "audit": "unavailable", "outside_reads": []}
+    calls = []
+    def execute(provider, prompt, timeout_override=None):
+        calls.append(provider.name)
+        return "A substantive review with scope metadata.", SimpleNamespace(repo_scope=report)
+    kwargs = dict(template=TEMPLATE, checklist=LONG_CHECKLIST, config={},
+                  execute=execute, runner=_memo_runner(tmp_path))
+    review.run_review(_ticket(), tmp_path, "main", tmp_path / "out", **kwargs)
+    manifest = review.run_review(_ticket(), tmp_path, "main", tmp_path / "out", **kwargs)
+    assert len(calls) == 2
+    assert all(r["repo_scope"] == report for r in manifest.provider_manifest["results"])

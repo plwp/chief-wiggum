@@ -306,7 +306,9 @@ They can also consult a role quorum:
 python3 scripts/consult_ai.py --role reviewer prompt.md --output-dir ~/.chief-wiggum/tmp/reviews
 ```
 
-Role config controls which providers are required or optional. Optional providers can fail or be disabled without blocking the quorum; required providers must be enabled and return successfully.
+Repository-reading calls should pass `--cwd CHECKOUT`; see [reviewer read scope](docs/reviewer-read-scope.md) for enforced boundaries, manifest scope and post-run audits.
+
+Role config controls which providers are required or optional. Ordinary optional-provider failures or disabled optional providers do not block the quorum; required providers must be enabled and return successfully. An outside-checkout read finding fails the review even from an optional seat.
 
 ## Helper CLI (`cw`)
 
