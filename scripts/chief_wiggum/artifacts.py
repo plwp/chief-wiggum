@@ -12,6 +12,7 @@ is unit-testable against a temp directory without depending on external tools.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -197,15 +198,9 @@ def build_inventory(
         except Exception as exc:  # noqa: BLE001
             inv.warnings.append(f"blocked-ticket computation failed: {exc}")
             blocked = {}
-        # Parse each ref independently — one non-numeric ref (e.g. "AC-1") must
-        # not drop the rest of the blocked tickets.
-        parsed: list[int] = []
-        for ref in blocked:
-            try:
-                parsed.append(_ticket_int(ref))
-            except (ValueError, TypeError):
-                inv.warnings.append(f"unparseable blocked ticket ref: {ref!r}")
-        inv.blocked_tickets = sorted(set(parsed))
+        # An unknown ref must abort inventory: dropping it would let a ticket
+        # blocked by an unresolved marker appear safe to implement.
+        inv.blocked_tickets = sorted({_ticket_int(ref) for ref in blocked})
 
     inv.flags = {
         "HAS_EPIC": bool(epic_path and epic_path.exists()),
@@ -228,4 +223,17 @@ def _finding_to_dict(finding) -> dict:
 
 
 def _ticket_int(ticket) -> int:
-    return int(str(ticket).lstrip("#"))
+    """Extract a positive ticket number from shorthand or canonical tracker refs.
+
+    Keep backend refs anchored to their complete shape so a malformed or
+    unsupported ref cannot accidentally resolve to an unrelated ticket.
+    """
+    for pattern in (
+        r"#?([0-9]+)",
+        r"(?:gh:)?[\w.-]+/[\w.-]+#([0-9]+)",
+        r"local:docs/issues/([0-9]+)\.md",
+    ):
+        match = re.fullmatch(pattern, str(ticket))
+        if match and (number := int(match.group(1))) > 0:
+            return number
+    raise ValueError(f"unparseable blocked ticket ref: {ticket!r}")

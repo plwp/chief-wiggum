@@ -114,22 +114,6 @@ def test_malformed_model_does_not_set_flag_true(tmp_path):
     assert inv.flags["HAS_UI_SPEC"] is False
 
 
-def test_mixed_blocked_refs_keep_numeric_and_warn_on_rest(tmp_path):
-    epic = _epic_dir(tmp_path)
-
-    def scanner(_targets):
-        return []
-
-    def blocked(_findings):
-        return {"#43": 1, "AC-1": 1, "#7": 2}
-
-    inv = artifacts.build_inventory(
-        tmp_path, epic_slug="order-lifecycle", scanner=scanner, blocked_fn=blocked
-    )
-    assert inv.blocked_tickets == [7, 43]
-    assert any("unparseable blocked ticket ref" in w for w in inv.warnings)
-
-
 def test_directory_named_like_artifact_is_not_counted(tmp_path):
     # A directory named ui-spec.json must not register as the model file.
     epic = _epic_dir(tmp_path)
@@ -140,6 +124,61 @@ def test_directory_named_like_artifact_is_not_counted(tmp_path):
 
 
 # --- unresolved marker propagation ------------------------------------------
+
+
+def _write_unresolved_refs(repo, refs):
+    epic = _epic_dir(repo)
+    model = {
+        "contracts": [
+            {
+                "expression": "TBD: confirm against source",
+                "derived_from": [{"type": "ticket", "ref": ref}],
+            }
+            for ref in refs
+        ]
+    }
+    (epic / "models" / "contracts.json").write_text(json.dumps(model))
+
+
+def test_mixed_canonical_refs_preserve_all_blocked_tickets(tmp_path):
+    _write_unresolved_refs(tmp_path, [
+        "#7", "43", "gh:acme/app#52", "acme/app#63",
+        "local:docs/issues/0074.md", "gh:acme/app#7",
+    ])
+
+    inv = artifacts.build_inventory(tmp_path, epic_slug="order-lifecycle", issue=52)
+
+    assert inv.flags["HAS_UNRESOLVED"] is True
+    assert inv.blocked_tickets == [7, 43, 52, 63, 74]
+    assert not inv.warnings
+    assert json.loads(inv.to_json())["blocked_tickets"] == [7, 43, 52, 63, 74]
+
+
+@pytest.mark.parametrize("ref", [
+    "AC-1", "gh:acme/app#oops", "other:acme/app#43",
+    "local:docs/issues/ticket.md", "gh:acme/app#43junk", "##43", "#0", "#-1",
+])
+def test_unparseable_blocked_ref_fails_inventory(tmp_path, ref):
+    _write_unresolved_refs(tmp_path, ["#7", ref, "#43"])
+
+    with pytest.raises(ValueError, match="unparseable blocked ticket ref") as error:
+        artifacts.build_inventory(tmp_path, epic_slug="order-lifecycle")
+    assert ref in str(error.value)
+
+
+@pytest.mark.parametrize("output_format", ["--json", "--markdown"])
+def test_cli_fails_without_partial_inventory_on_unparseable_ref(tmp_path, capsys, output_format):
+    _write_unresolved_refs(tmp_path, ["#7", "AC-1", "#43"])
+
+    rc = epic_inventory.main([
+        str(tmp_path), "--epic-slug", "order-lifecycle", output_format,
+    ])
+
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert captured.out == ""
+    assert "unparseable blocked ticket ref" in captured.err
+    assert "AC-1" in captured.err
 
 
 def test_unresolved_markers_propagate_blocked_tickets(tmp_path):
