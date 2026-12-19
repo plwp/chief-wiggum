@@ -119,6 +119,17 @@ def scanner_version(*module_paths: str | Path) -> str:
     return stable_hash(*texts)
 
 
+def definition_hash_version() -> str:
+    """Fingerprint the definition-hashing pipeline, independently of gates.
+
+    Old digests are incomparable after an extraction/normalization change.
+    Include the shared ID grammar and epic aggregation, but not the scanner:
+    an unrelated gate edit must not rebaseline a real definition change.
+    """
+    here = Path(__file__).resolve().parent
+    return scanner_version(here / "hashing.py", here / "trace_ids.py", here / "epic_model.py")
+
+
 def hash_markdown_defs(text: str) -> dict[str, list[str]]:
     """Map each stable ID declared in markdown ``text`` to the hash of its block.
 

@@ -9,10 +9,13 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from chief_wiggum import trace_links as tl  # noqa: E402
+from chief_wiggum.hashing import definition_hash_version  # noqa: E402
 
 
 class _Ann:
@@ -40,6 +43,7 @@ def test_build_sidecar_records_one_entry_per_known_target():
     body = tl.build_sidecar(anns, hashes)
     assert len(body["links"]) == 2
     assert all(link["definition_hash"] == "abc123" for link in body["links"])
+    assert all(link["definition_hash_version"] == definition_hash_version() for link in body["links"])
     assert {link["target"] for link in body["links"]} == {"CTR-order-001"}
 
 
@@ -81,7 +85,8 @@ def test_find_suspect_links_flags_changed_definition_hash():
     sidecar = {
         "links": [
             {"verb": "guards", "target": "CTR-order-001", "file": "order.py",
-             "line": 3, "source_kind": "code", "definition_hash": "old-hash"},
+             "line": 3, "source_kind": "code", "definition_hash": "old-hash",
+             "definition_hash_version": definition_hash_version()},
         ]
     }
     suspect = tl.find_suspect_links(sidecar, {"CTR-order-001": "new-hash"})
@@ -90,11 +95,25 @@ def test_find_suspect_links_flags_changed_definition_hash():
     assert suspect[0]["current_hash"] == "new-hash"
 
 
+@pytest.mark.parametrize("version", [None, "previous-algorithm"], ids=["legacy", "version-change"])
+def test_incomparable_hashes_are_not_suspect_definitions(version):
+    sidecar = tl.build_sidecar(
+        [_Ann("guards", "CTR-order-001", "order.py", 3, "code")],
+        {"CTR-order-001": "old-algorithm-digest"},
+    )
+    if version is None:
+        sidecar["links"][0].pop("definition_hash_version")
+    else:
+        sidecar["links"][0]["definition_hash_version"] = version
+    assert tl.find_suspect_links(sidecar, {"CTR-order-001": "current-algorithm-digest"}) == []
+
+
 def test_find_suspect_links_clears_when_hash_matches():
     sidecar = {
         "links": [
             {"verb": "guards", "target": "CTR-order-001", "file": "order.py",
-             "line": 3, "source_kind": "code", "definition_hash": "same-hash"},
+             "line": 3, "source_kind": "code", "definition_hash": "same-hash",
+             "definition_hash_version": definition_hash_version()},
         ]
     }
     assert tl.find_suspect_links(sidecar, {"CTR-order-001": "same-hash"}) == []
@@ -106,7 +125,8 @@ def test_find_suspect_links_ignores_targets_no_longer_defined():
     sidecar = {
         "links": [
             {"verb": "guards", "target": "CTR-gone-001", "file": "order.py",
-             "line": 3, "source_kind": "code", "definition_hash": "old-hash"},
+             "line": 3, "source_kind": "code", "definition_hash": "old-hash",
+             "definition_hash_version": definition_hash_version()},
         ]
     }
     assert tl.find_suspect_links(sidecar, {}) == []

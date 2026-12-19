@@ -75,6 +75,10 @@ def build_sidecar(annotations, definition_hashes: dict, *, scanner_version: str 
     is excluded; it stays dangling's problem, not suspect's. Deterministically
     ordered so the sidecar diffs cleanly when committed.
     """
+    # Local import: hashing uses is_justification_path from this module.
+    from chief_wiggum.hashing import definition_hash_version
+
+    version = definition_hash_version()
     links = []
     for ann in annotations:
         h = definition_hashes.get(ann.target)
@@ -87,6 +91,7 @@ def build_sidecar(annotations, definition_hashes: dict, *, scanner_version: str 
             "line": ann.line,
             "source_kind": ann.source_kind,
             "definition_hash": h,
+            "definition_hash_version": version,
         })
     links.sort(key=_link_sort_key)
     return {"scanner_version": scanner_version, "links": links}
@@ -113,16 +118,44 @@ def write_sidecar(path: str | Path, body: dict) -> None:
     p.write_text(json.dumps(body, indent=2, sort_keys=True) + "\n")
 
 
+def rehash_sidecar(sidecar: dict, current_hashes: dict) -> bool:
+    """Rebaseline incomparable hashes in place; return whether any changed.
+
+    Missing versions are legacy digests. Only rehash targets measured by this
+    scan; a shared sidecar may contain links for other epics. Preserve link
+    identities and validation provenance: this is a format migration, not a
+    fresh validation of the source annotations.
+    """
+    from chief_wiggum.hashing import definition_hash_version
+
+    version = definition_hash_version()
+    changed = False
+    for rec in sidecar.get("links", []):
+        current = current_hashes.get(rec.get("target"))
+        if current is not None and rec.get("definition_hash_version") != version:
+            rec["definition_hash"] = current
+            rec["definition_hash_version"] = version
+            changed = True
+    return changed
+
+
 def find_suspect_links(sidecar: dict, current_hashes: dict) -> list[dict]:
     """Links recorded in ``sidecar`` whose target's CURRENT definition hash no
     longer matches the hash recorded when the link was last validated.
 
     A target that has disappeared entirely (no longer defined at all) is NOT
     suspect here — that's dangling's job. Suspect means "the definition
-    changed", not "the definition is gone".
+    changed", not "the definition is gone". Incompatible digests are not
+    evidence of a wording change. Call ``rehash_sidecar`` first when the
+    caller can persist the migrated baseline.
     """
+    from chief_wiggum.hashing import definition_hash_version
+
+    version = definition_hash_version()
     out = []
     for rec in sidecar.get("links", []):
+        if rec.get("definition_hash_version") != version:
+            continue
         target = rec.get("target")
         recorded_hash = rec.get("definition_hash")
         current_hash = current_hashes.get(target)
