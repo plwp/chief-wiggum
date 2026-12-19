@@ -568,6 +568,11 @@ If the fast-forward fails (someone pushed to main in the meantime), rebase the s
 "${CW_PY:-python3}" "$CW_HOME/scripts/remote_ci.py" wait --repo "$owner_repo" \
   --sha "$(git rev-parse HEAD)" --branch "$DEFAULT_BRANCH"
 ```
+`--sha` accepts 7–40 hexadecimal characters; short ids are resolved in the target
+repository before the run lookup. Do not pipe the verdict through `tail`, `head`,
+or another command: the pipeline can hide its nonzero exit status. Run it directly
+and check its exit code.
+
 - exit 0 (GREEN): go on.
 - exit 1 (RED): **stop the line.** Do not start the next wave and do not merge anything else to `$DEFAULT_BRANCH` until a fix is pushed and `remote_ci.py` reports GREEN on it. Red that was already red before this wave is still red; fix it first.
 - exit 2 (PENDING, including "no run appeared"): not green. Keep waiting or find out why CI did not run; do not stack a wave on top.
