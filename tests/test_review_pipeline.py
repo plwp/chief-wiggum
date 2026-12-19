@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+import run_review
 from chief_wiggum import review
 from providers import Provider, Role, RolePlan
 
@@ -745,6 +746,109 @@ def test_resolve_review_base_falls_back_when_remote_ref_unresolvable_after_fetch
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("operation", ["added", "modified", "deleted"])
+def test_review_excludes_machine_state_before_cap(tmp_path, monkeypatch, operation):
+    """A huge journal must never prevent the CLI from reviewing every source file."""
+    monkeypatch.setenv("CHIEF_WIGGUM_USER_DIR", str(tmp_path / "cw-user"))
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Test")
+    state_paths = [
+        "docs/quality/ratchet-journal.jsonl",
+        "docs/quality/ratchet-highwater.json",
+        "docs/quality/ratchet-scorecard.json",
+    ]
+    huge = json.dumps({"MACHINE_PAYLOAD": "x" * 210_000}) + "\n"
+    for rel in state_paths:
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if operation != "added":
+            path.write_text(huge if operation == "deleted" else '{}\n')
+    (repo / "README.md").write_text("base\n")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "base")
+    _git(repo, "checkout", "-qb", "change")
+    for rel in state_paths:
+        path = repo / rel
+        if operation == "deleted":
+            path.unlink()
+        else:
+            path.write_text(huge)
+    sources = {
+        "backend/api.py": "BACKEND_REVIEW_MARKER = True\n",
+        "ui/src/form.tsx": "export const UI_REVIEW_MARKER = true;\n",
+        "docs/quality/ratchet.json": '{"RULE_REVIEW_MARKER": true}\n',
+        "docs/quality/custom.jsonl": '{"CUSTOM_REVIEW_MARKER": true}\n',
+        "ui/ratchet-journal.jsonl": '{"SOURCE_REVIEW_MARKER": true}\n',
+    }
+    for rel, content in sources.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "change")
+    full_diff = _git(repo, "diff", "main...HEAD").stdout
+    assert len(full_diff.encode()) > review.DEFAULT_MAX_DIFF_BYTES
+
+    inline = Provider("inline", "tool", True, tool="inline", needs_inline_diff=True)
+    plan = RolePlan(role=Role("reviewer", required=("inline",), optional=()),
+                    required=(inline,), optional=(), missing_required=(), skipped_optional=())
+    monkeypatch.setattr(review.providers, "plan_role", lambda *a: plan)
+    prompts = []
+
+    def consult(provider, prompt, *args, **kwargs):
+        prompts.append(prompt)
+        return "Review complete: all source changes inspected; no issues found.", {}
+
+    monkeypatch.setattr(run_review, "consult_provider", consult)
+    ticket = tmp_path / "ticket.json"
+    ticket.write_text(json.dumps({"number": 459, "title": "Review source", "comments": []}))
+    out = tmp_path / "reviews"
+    assert run_review.main([
+        "--ticket-context", str(ticket), "--worktree", str(repo), "--base", "main",
+        "--output-dir", str(out),
+    ]) == 0
+    diff = (out / "impl-diff.txt").read_text()
+    header = diff.split("diff --git", 1)[0]
+    assert "omitted" in header.lower()
+    for rel in state_paths:
+        assert rel in header
+        assert f"diff --git a/{rel}" not in diff
+    assert "MACHINE_PAYLOAD" not in diff
+    assert "truncated" not in diff
+    assert len(diff.encode()) < review.DEFAULT_MAX_DIFF_BYTES
+    assert len(prompts) == 1
+    for rel, content in sources.items():
+        assert f"diff --git a/{rel} b/{rel}" in diff
+        assert content.strip() in prompts[0]
+    assert header in prompts[0]
+
+
+def test_capture_diff_names_only_changed_omissions(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHIEF_WIGGUM_USER_DIR", str(tmp_path / "cw-user"))
+    _git(tmp_path, "init", "-q", "-b", "main")
+    _git(tmp_path, "config", "user.email", "test@example.com")
+    _git(tmp_path, "config", "user.name", "Test")
+    quality = tmp_path / "docs" / "quality"
+    quality.mkdir(parents=True)
+    (quality / "ratchet-highwater.json").write_text('{}\n')
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "base")
+    _git(tmp_path, "checkout", "-qb", "change")
+    (quality / "ratchet-journal.jsonl").write_text('{"MACHINE_PAYLOAD": true}\n')
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "journal only")
+    diff = review.capture_diff(tmp_path, "main", max_bytes=1, refuse_truncation=True)
+    assert "omitted" in diff.lower()
+    assert "docs/quality/ratchet-journal.jsonl" in diff
+    assert "ratchet-highwater.json" not in diff
+    assert "ratchet-scorecard.json" not in diff
+    assert "MACHINE_PAYLOAD" not in diff
+    assert "diff --git" not in diff
 
 
 def test_capture_diff_against_stale_local_main_is_polluted_but_remote_tracking_is_not(tmp_path):

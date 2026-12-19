@@ -5,7 +5,7 @@ the diff, assemble a review prompt from templates + epic artifacts, run the
 reviewer provider quorum, validate outputs, and produce synthesis inputs. This
 module makes that deterministic pipeline one tested helper.
 
-The pure parts (template substitution, diff truncation, synthesis prompt) are
+The pure parts (template substitution, diff budgeting, synthesis prompt) are
 unit-testable; git and provider execution are injected.
 """
 
@@ -20,6 +20,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+import artifacts
 import providers
 
 from chief_wiggum.hashing import stable_hash
@@ -33,8 +34,15 @@ Runner = Callable[..., subprocess.CompletedProcess]
 # than re-deriving a second notion of "governing IDs" from scratch.
 CODE_QUERY_SCRIPT = Path(__file__).resolve().parents[1] / "code_query.py"
 
-# Truncate very large diffs so a provider call isn't blown past its context.
+# Refuse oversized review inputs rather than sending a partial change.
 DEFAULT_MAX_DIFF_BYTES = 200_000
+
+# Machine state written by ratchet.py; rules/configuration remain reviewable.
+_MACHINE_RECORD_NAMES = (
+    "ratchet-journal.jsonl",
+    "ratchet-highwater.json",
+    "ratchet-scorecard.json",
+)
 
 # author_association values that mechanically qualify a comment's author as a
 # maintainer for the amendment-promotion predicate (ADR-fh-02).
@@ -609,7 +617,12 @@ def capture_diff(
     max_bytes: int = DEFAULT_MAX_DIFF_BYTES,
     refuse_truncation: bool = False,
 ) -> str:
-    """Capture ``base...HEAD`` diff, refusing if the base ref can't be resolved.
+    """Capture ``base...HEAD``, naming omitted machine state before the patch.
+
+    Only the known ratchet machine records at the resolved quality location
+    are excluded. Other JSON/JSONL files and quality rules remain reviewable.
+    The omission header is outside the patch budget, so bookkeeping cannot
+    displace code, even when the patch fits the cap exactly.
 
     ``refuse_truncation`` raises instead of truncating: a reviewer handed the
     first ``max_bytes`` of a diff reviews a different change than the one being
@@ -618,18 +631,52 @@ def capture_diff(
     check = _git(["rev-parse", "--verify", base], worktree, runner)
     if check.returncode != 0:
         raise ReviewError(f"base ref cannot be resolved: {base}")
-    result = _git(["diff", f"{base}...HEAD"], worktree, runner)
+    root = Path(worktree).resolve()
+    quality = artifacts.Resolver.resolve(root).quality_dir().resolve()
+    try:
+        relative_quality = quality.relative_to(root)
+    except ValueError:
+        # Sidecar metadata has no path in the target's diff.
+        candidates = []
+    else:
+        candidates = [(relative_quality / name).as_posix() for name in _MACHINE_RECORD_NAMES]
+
+    omitted = []
+    if candidates:
+        names = _git([
+            "diff", "--name-only", "--no-renames", "-z", f"{base}...HEAD", "--",
+            *[f":(top,literal){path}" for path in candidates],
+        ], worktree, runner)
+        if names.returncode != 0:
+            raise ReviewError(f"git diff file listing failed: {(names.stderr or '').strip()}")
+        changed = set(names.stdout.split("\0"))
+        omitted = [path for path in candidates if path in changed]
+
+    diff_args = ["diff", f"{base}...HEAD"]
+    if omitted:
+        # Disable rename detection across the boundary: a move between code
+        # and machine state must still show the full code addition/deletion.
+        diff_args += ["--no-renames", "--", ":/", *[
+            f":(top,exclude,literal){path}" for path in omitted
+        ]]
+    result = _git(diff_args, worktree, runner)
     if result.returncode != 0:
         raise ReviewError(f"git diff failed: {(result.stderr or '').strip()}")
     size = len(result.stdout.encode("utf-8"))
     if refuse_truncation and size > max_bytes:
         raise ReviewError(
             f"diff is {size} bytes, over the {max_bytes}-byte review cap — refusing to "
-            "review a truncated diff. Drop bookkeeping files (ratchet journal, generated "
-            "artifacts) from the branch, split the change, or re-run with "
+            "review a truncated diff. Split the change, or re-run with "
             f"--max-diff-bytes {size}."
         )
-    return truncate_diff(result.stdout, max_bytes)
+    header = ""
+    if omitted:
+        header = (
+            "[Review diff: generated machine records omitted (outside the patch byte budget):\n"
+            + "".join(f"  - {json.dumps(path)}\n" for path in omitted)
+            + "]\n\n"
+        )
+    return header + truncate_diff(result.stdout, max_bytes)
 
 
 @dataclass
@@ -854,7 +901,7 @@ def run_review(
     role.lenses), that provider's charter appended (chief-wiggum#163) — but
     not necessarily the identical BYTES for the diff. A provider declared
     ``needs_inline_diff=False`` (real filesystem access — codex,
-    claude-interactive) gets a pointer to the diff file/git command instead
+    claude-interactive) gets a pointer to the diff file instead
     of the diff text itself (chief-wiggum#332); ``review-prompt.md`` on disk
     always carries the full inline version for a human to read.
     """
@@ -897,11 +944,11 @@ def run_review(
     # access (Provider.needs_inline_diff=True, e.g. gemini-vertex's single
     # synchronous SDK call) actually needs that. A provider that runs with
     # real cwd access and its own tool loop (codex, claude, claude-interactive)
-    # can open `impl-diff.txt` itself, or reproduce it with `git diff`; up to
+    # can open `impl-diff.txt` itself; up to
     # ~100k avoidable input tokens per review for those. `prompt_inline` is
     # what review-prompt.md on disk always shows (the full, human-readable
     # prompt); `prompt_pointer` swaps the diff text for a pointer to the same
-    # information, reachable via the file or the git command below.
+    # information, including the machine-record omission header.
     prompt_inline = assemble_review_prompt(
         template, ticket, diff, checklist=checklist, epic_sections=epic_sections
     )
@@ -909,7 +956,8 @@ def run_review(
         "[Not inlined here (chief-wiggum#332) — you have direct filesystem "
         "access; the diff below is identical to what every other reviewer sees.\n"
         f"Read it from: {diff_path.resolve()}\n"
-        f"Or reproduce it yourself: git diff {resolved.ref}...HEAD   (run from {Path(worktree).resolve()})]"
+        "This saved diff names any omitted generated machine records in its header; "
+        "use it as the review input.]"
     )
     prompt_pointer = assemble_review_prompt(
         template, ticket, diff_pointer, checklist=checklist, epic_sections=epic_sections
