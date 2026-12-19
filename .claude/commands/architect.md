@@ -128,6 +128,7 @@ This is a report-only composer — it degrades gracefully (no lizard, no history
 ### Step 3: Multi-AI architectural consultation
 
 Prepare a consultation prompt at `$CW_TMP/architect-prompt.md` including:
+- Shared output instruction (include verbatim for every provider): "Before any findings, write a 2 to 5 sentence paraphrase in your own words: what the artefact proposes and how the existing system works as it describes it. Cover the whole design before applying your assigned lens; flag missing or disconnected explanations rather than filling them in with assumptions."
 - Epic goal and ticket list with acceptance criteria
 - Codebase context from Step 2
 - Hotspot + change-coupling context (`docs/quality/hotspots.json`, if present): the top-decile files this epic touches, their churn/complexity scores, and their coupled partners — a measured risk *prior*, not a defect finding, and absence of rank is not evidence of health
@@ -139,6 +140,8 @@ Prepare a consultation prompt at `$CW_TMP/architect-prompt.md` including:
   4. What are the API contracts — preconditions, postconditions, error cases?
   5. Where are the integration risks and how should we test them? Cross-reference the hotspot/coupling context above — a file this epic touches that's ALSO a measured top-decile hotspot (or tightly coupled to one) deserves deeper contract scrutiny than the hotspot report alone would suggest; the absence of a hotspot entry is not a reason to skip scrutiny elsewhere.
   6. What could go wrong between tickets? (dual sources of truth, race conditions, inconsistent reads)
+
+The paraphrase technique is adapted from [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) and is also included in Step 5b's shared prompt.
 
 Fire the `architecture_critic` quorum (roster, retries, and output validation come from `config/providers.json` — never a hardcoded provider list). Every provider gets the **identical** prompt; a per-provider **lens** (`role.lenses`, charters in `config/lenses.json`) is appended as a `## Your charter` section so reviewers surface disjoint findings instead of converging on the same top issue:
 
@@ -152,6 +155,8 @@ Responses land at `$CW_TMP/architect-consult/architecture_critic-<provider>.md` 
 ### Step 4: Synthesise into architectural artifacts
 
 Launch a **synthesis worker** (contract: `docs/worker-contracts.md#synthesis-worker`) to reconcile the consultations — grounded against the live checkout, which it reads itself — into **structured formal models** (JSON) plus supporting prose artifacts. Each artifact is a separate file in `$CW_TMP/`.
+
+Compare each reviewer's paraphrase with the intended design in the epic goal and acceptance criteria, including its account of the existing system. List mismatches as findings, citing the misunderstood passage and the intended meaning; check the existing-system account against the live checkout. Treat missing connections or unstated assumptions as design gaps to resolve, rather than silently supplying them. Distinguish an unclear artefact from a reviewer's misreading when resolving each finding.
 
 **Reconciliation expects disjoint findings, not convergence.** When the quorum is lensed (Step 3), agreement across providers is the exception, not the confirmation signal — each reviewer was scoped to look for something different. Reconcile by **union, then cross-verify contested items**: fold in every finding from every provider (a soundness issue the refuter caught is not weaker for being unique to it), and only for items where providers actively *disagree* on a fact (not merely "only one mentioned it") should the synthesis worker re-check against the codebase before deciding which side is right. Do not discard a lensed provider's finding for lacking a second vote — that would defeat the reason lenses were assigned.
 
@@ -549,6 +554,7 @@ For the unresolved scan: each finding is either **resolvable now** (go confirm i
 #### 5b. Multi-AI validation
 
 Prepare a validation prompt at `$CW_TMP/validate-artifacts-prompt.md` containing:
+- Shared output instruction (include verbatim for every provider): "Before any findings, write a 2 to 5 sentence paraphrase in your own words: what the artefact proposes and how the existing system works as it describes it. Cover the whole design before applying your assigned lens; flag missing or disconnected explanations rather than filling them in with assumptions."
 - The full contents of all artifacts (contracts JSON, state machine JSON, invariants, ADR, integration tests, traceability)
 - The graph analysis output from 5a
 - The epic goal and ticket list
@@ -569,6 +575,8 @@ Run the `reviewer` quorum (roster from `config/providers.json`; lensed as in Ste
 ```
 
 Responses land at `$CW_TMP/validate-artifacts/reviewer-<provider>.md` (status in `reviewer-manifest.json`).
+
+Compare each reviewer's paraphrase with the intended design in the epic goal, acceptance criteria, and synthesised artifacts, including its account of the existing system. List mismatches as findings, citing the misunderstood passage and the intended meaning; check the existing-system account against the live checkout. Treat missing connections or unstated assumptions as design gaps to resolve, rather than silently supplying them. Distinguish an unclear artefact from a reviewer's misreading when resolving each finding.
 
 Review both responses. **Union the findings rather than looking for agreement** — a lensed quorum is expected to produce disjoint findings; only cross-verify against the models when two providers make contested/contradictory claims about the same fact. Apply clear improvements to the JSON models. Regenerate prose if models changed:
 ```bash
