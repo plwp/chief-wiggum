@@ -652,6 +652,22 @@ def test_shipped_pricing_prices_gpt_6_3_astra():
         100_000 * 8e-6 + 10_000 * 40e-6 + 100_000 * 0.4e-6)
 
 
+def test_shipped_pricing_prices_gpt_6_2_sol():
+    # OpenAI pricing read 2026-12-19: Standard tier, short context <=272K input tokens.
+    row = factory_log.load_pricing()["gpt-6.2-sol"]
+    assert (row["input_per_mtok"], row["cache_read_per_mtok"], row["output_per_mtok"]) == (2.0, 0.1, 10.0)
+    assert row["provider"] == "openai" and row["verified"] is True
+    assert row["as_of"] == "2026-12-19"
+    assert row["source"] == (
+        "developers.openai.com/api/docs/pricing (Standard tier, short context <=272K input tokens), read 2026-12-19"
+    )
+    assert row["cache_write_per_mtok"] == 2.5
+    long = row["long_context"]
+    assert (long["over_input_tokens"], long["input_per_mtok"], long["cache_read_per_mtok"],
+            long["output_per_mtok"]) == (272000, 4.0, 0.2, 15.0)
+    assert factory_log.cost_for_usage("gpt-6.2-sol", 100_000, 10_000, cache_read=100_000) == pytest.approx(0.31)
+
+
 def test_shipped_pricing_prices_claude_fable_5_2():
     row = factory_log.load_pricing()["claude-fable-5-2"]
     assert (row["input_per_mtok"], row["output_per_mtok"], row["cache_read_per_mtok"]) == (8.0, 40.0, 0.2)
