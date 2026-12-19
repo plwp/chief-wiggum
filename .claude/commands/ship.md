@@ -133,6 +133,17 @@ It exits non-zero if any step fails. **If tests fail, stop and fix them** — do
 
 If browser-use screenshots exist, reference them.
 
+### Step 3b: Release node — Taste checks on every public page
+
+Before opening the release PR, follow `docs/taste-review.md` and inventory **every public page** from the target's route map, including unchanged pages. Confirm the running public URLs; save `$CW_TMP/public-pages.json` and `$CW_TMP/public-pages-scope.md` with the route sources and release scope. A missing/unknown inventory blocks; `[]` needs evidence that the product has no public pages.
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_taste.py" \
+  --pages "$CW_TMP/public-pages.json" --output-dir "$CW_TMP/taste"
+```
+
+The pinned `consistency.mjs` and `perf.mjs` both run at **1440, 768 and 390** on each page. **FAIL or a checker error blocks release**: fix and re-run before proceeding. **WARN is reported** with `taste/summary.md`, raw JSON, logs and crops in the PR evidence. Keep the existing perf gate, cold walk and product journey review; passing Taste alone does not establish readiness to release.
+
 ### Step 4: Price the build
 
 Fold this session's token spend into the factory ledger and render the measured actual (`docs/ticket-cost.md`), so the PR carries the same cost evidence `/implement` produces.

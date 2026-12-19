@@ -498,7 +498,18 @@ git diff "$DEFAULT_BRANCH"...HEAD --name-only > "$TICKET_TMP/changed.txt"
 
 (Add `--have-browser-use` / `--have-playwright` per the target's tooling.)
 
-**Skip** if `--skip-browser-use` was passed or `should_run_gate` is false. If the manifest is **blocked** (frontend ticket with a design contract, no screenshot tooling), resolve the tooling — never skip the gate silently.
+#### Phase 0: Taste browser checks (changed public pages)
+
+This check runs for every changed public page, including when the optional screenshot/browser-use path is skipped or no design contract exists. Follow `docs/taste-review.md`: map the diff to public routes (including shared-layout/style/asset dependents), confirm the running URLs, and write `$TICKET_TMP/public-pages.json` plus `$TICKET_TMP/public-pages-scope.md`. An unknown inventory blocks; `[]` needs a recorded reason that no public pages are affected. Run this phase before applying the screenshot skip below.
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_taste.py" \
+  --pages "$TICKET_TMP/public-pages.json" --output-dir "$TICKET_TMP/taste"
+```
+
+The pinned runner executes **both** `consistency.mjs` and `perf.mjs` at **1440, 768 and 390**. **FAIL or a checker error blocks the ticket**; fix and re-run. **WARN is reported** in the UX findings and PR body. Give Phase 2 the summary, raw reports and crops alongside its screenshots. Keep the existing perf gate, cold walk and Step 10 journey validation.
+
+**Skip the remaining screenshot phases** if `--skip-browser-use` was passed or `should_run_gate` is false. If the manifest is **blocked** (frontend ticket with a design contract, no screenshot tooling), resolve the tooling — never skip the gate silently.
 
 This is the only step in the loop that *looks* at the result: functional tests pass while screens ship off-brand or numbered from 0. It is **visual only** — for a product with a realtime/audio/interaction surface, say in the PR which surfaces were observed and which were not (chief-wiggum#355); "Step 9 passed" never stands for "the loop looked at the result" there.
 
