@@ -234,6 +234,66 @@ def test_duplicate_anchor_findings_merge_into_one_item(target, tmp_path):
 # --- CLI ----------------------------------------------------------------------
 
 
+@pytest.mark.parametrize("mode", ["embedded", "sidecar"])
+def test_accepted_clones_stay_visible_and_require_same_content_and_members(
+    target, tmp_path, monkeypatch, mode,
+):
+    debt_inventory.artifacts.elect(target, mode, backing="local")
+    resolver = debt_inventory.artifacts.Resolver.resolve(target)
+    cls = {"content_hash": "abc123", "size": 3, "lines": 10,
+           "members": [{"file": name, "start_line": 1} for name in
+                       ("a.py", "b.py", "c.py")]}
+    iid = debt_inventory.debt_id("clones", "", cls["content_hash"])
+    policy = resolver.meta_root / "debt-acceptances.json"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text(json.dumps({"schema": "debt-acceptances/1", "entries": [{
+        "id": iid, "files": ["a.py", "b.py", "c.py"],
+        "reason": "Keep independently validated CLI decisions local.",
+        "decision": "docs/gate-cli-duplication.md",
+    }]}))
+    monkeypatch.setattr(debt_inventory.clones, "analyze", lambda *a, **kw: {
+        "status": "measured", "clone_classes": [cls],
+    })
+
+    def scan():
+        return _run_inventory(target, tmp_path)
+
+    env = scan()
+    item = next(i for i in env["items"] if i["id"] == iid)
+    assert item["accepted"] is True
+    assert item["acceptance"]["decision"] == "docs/gate-cli-duplication.md"
+    assert item["acceptance"]["reason"].startswith("Keep independently")
+    assert item["severity"] == "high"
+    assert env["counts"]["clones"]["high"] == 1
+    assert f"{iid} [high] [accepted]" in debt_inventory.format_report(env)
+    json_item = next(i for i in json.loads(json.dumps(env))["items"] if i["id"] == iid)
+    assert json_item["accepted"] is True
+
+    cls["members"][0]["start_line"] = 40
+    assert next(i for i in scan()["items"] if i["id"] == iid)["accepted"]
+    for variant in (
+        {**cls, "content_hash": "changed"},
+        {**cls, "size": 4, "members": cls["members"] + [{"file": "d.py", "start_line": 1}]},
+        {**cls, "members": [{"file": "moved.py", "start_line": 1}] + cls["members"][1:]},
+    ):
+        monkeypatch.setattr(debt_inventory.clones, "analyze", lambda *a, _cls=variant, **kw: {
+            "status": "measured", "clone_classes": [_cls],
+        })
+        assert not any(i.get("accepted") for i in scan()["items"])
+
+
+@pytest.mark.parametrize("payload", [
+    "{broken", "[]", '{"schema": "unknown", "entries": []}',
+    '{"schema": "debt-acceptances/1", "entries": [{"id": "DEBT-x"}]}',
+])
+def test_invalid_debt_acceptance_is_reported(target, tmp_path, payload):
+    policy = debt_inventory.artifacts.Resolver.resolve(target).meta_root / "debt-acceptances.json"
+    policy.parent.mkdir(parents=True, exist_ok=True)
+    policy.write_text(payload)
+    with pytest.raises(ValueError, match="debt-acceptances"):
+        _run_inventory(target, tmp_path)
+
+
 def test_cli_out_flag_writes_elsewhere_and_exits_zero(target, tmp_path, monkeypatch):
     out = tmp_path / "elsewhere"
     proc = subprocess.run(

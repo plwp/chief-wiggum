@@ -1,0 +1,128 @@
+{
+  "schema": "debt-acceptances/1",
+  "entries": [
+    {
+      "id": "DEBT-3237919698",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_external_smoke.py",
+        "scripts/check_fixture_provenance.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-41e6e5e452",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_external_smoke.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-6c03ca8aff",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_fixture_provenance.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-71e5b22399",
+      "files": [
+        "scripts/check_architecture.py",
+        "scripts/ci_scaffold.py",
+        "scripts/saas_gate.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-7abd1bf8f2",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_external_smoke.py",
+        "scripts/check_fixture_provenance.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-8052b4b48c",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_external_smoke.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-85260b1b01",
+      "files": [
+        "scripts/check_budget_tree.py",
+        "scripts/check_single_writer.py",
+        "scripts/check_traceability.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-aff97b0473",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_external_smoke.py",
+        "scripts/check_fixture_provenance.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-b9ab5f45b0",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_boot_and_hit.py",
+        "scripts/check_fixture_provenance.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-c532684055",
+      "files": [
+        "scripts/check_behavioral_eval.py",
+        "scripts/check_interface_provenance.py",
+        "scripts/check_single_writer.py",
+        "scripts/check_traceability.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-ceaf499a41",
+      "files": [
+        "scripts/check_architecture.py",
+        "scripts/check_budget_tree.py",
+        "scripts/check_instrumentation.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    },
+    {
+      "id": "DEBT-e46b9a840e",
+      "files": [
+        "scripts/check_budget_tree.py",
+        "scripts/check_dst_readiness.py",
+        "scripts/check_unresolved.py"
+      ],
+      "reason": "Keep gate CLI/outcome copies local to preserve independent scanner-version and validation boundaries; see the decision for re-open criteria.",
+      "decision": "docs/gate-cli-duplication.md"
+    }
+  ]
+}
