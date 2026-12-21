@@ -80,6 +80,12 @@ _PLANNED_READ = re.compile(
     re.IGNORECASE,
 )
 _EXPLICIT_PATH = re.compile(r"^(?:/|~/|\.\.(?:/|$))")
+_PATH_CHARACTERS = re.compile(r"[\w ./~()\[\]-]+\Z")
+# Preserve quotes while locating heredoc operators: quoted '<<' is just data.
+_SHELL_WORD = re.compile(
+    r'''(?:[^\s'"\\<>;&|]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+|<<-?|[<>;&|]+''',
+    re.DOTALL,
+)
 _READ_COMMANDS = {"cat", "ls", "find", "rg", "grep", "head", "tail", "sed", "awk", "cd", "stat", "file", "wc"}
 # Values classified as patterns/programs or option data must never be resolved
 # as filenames. Pattern/program files (-f) still are filesystem operands.
@@ -93,6 +99,55 @@ _SEARCH_OPTIONS = {
     "awk": {"-f": "file", "--file": "file", "-F": "value", "--field-separator": "value",
             "-v": "value", "--assign": "value"},
 }
+
+
+def _plausible_explicit_path(value: str) -> bool:
+    """Unknown programs supply weaker evidence: require a whole path token."""
+    if not _EXPLICIT_PATH.match(value) or not _PATH_CHARACTERS.fullmatch(value):
+        return False
+    brackets = []
+    for char in value:
+        if char in "([":
+            brackets.append(char)
+        elif char in ")]":
+            if not brackets or brackets.pop() != {")": "(", "]": "["}[char]:
+                return False
+    return not brackets
+
+
+def _non_reader_operands(program: str, args: list[str]):
+    """Keep inline interpreter source opaque; still audit its other operands."""
+    if re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", program):
+        flags = {"-c"}
+    elif program in {"node", "nodejs"}:
+        flags = {"-e", "--eval", "-p", "--print"}
+    elif program == "perl":
+        flags = {"-e", "-E"}
+    else:
+        flags = set()
+    words = iter(args)
+    for word in words:
+        if word == "--":
+            flags = set()
+        flag, equals, _ = word.partition("=")
+        if flag in flags:
+            if not equals:
+                next(words, None)
+            continue
+        if word.startswith("-") and not word.startswith("--"):
+            # Short flags can be bundled and their program can be attached.
+            for i, letter in enumerate(word[1:], 1):
+                if "-" + letter in flags:
+                    if not word[i + 1:]:
+                        next(words, None)
+                    break
+            else:
+                yield word
+            continue
+        if not word.startswith("-"):
+            # Following a script filename, flags belong to that script.
+            flags = set()
+        yield word
 
 
 def _command_operands(program: str, args: list[str]):
@@ -136,6 +191,52 @@ def _command_operands(program: str, args: list[str]):
         yield word
 
 
+def _shell_words(command: str):
+    """Lex command headers, keeping heredoc input out of shell/file operands."""
+    lines = iter(command.splitlines(keepends=True))
+    header = ""
+    for line in lines:
+        header += line
+        try:
+            # A quoted shell -c program may span lines. Do not inspect its
+            # contents until command_paths recurses into that program.
+            shlex.split(header, comments=True)
+        except ValueError:
+            continue
+        if header.endswith("\\\n"):
+            continue
+        raw_words = iter(_SHELL_WORD.finditer(header))
+        documents, spans = [], []
+        for word in raw_words:
+            if word.group().startswith("#"):
+                break
+            if word.group() not in {"<<", "<<-"}:
+                continue
+            delimiter = next(raw_words, None)
+            if delimiter is None or delimiter.group()[0] in "<>;&|#":
+                continue
+            documents.append((shlex.split(delimiter.group())[0], word.group() == "<<-"))
+            spans.append((word.start(), delimiter.end()))
+        for start, end in reversed(spans):
+            header = header[:start] + " " + header[end:]
+        lexer = shlex.shlex(header, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        yield from lexer
+        yield ";"
+        header = ""
+        # Bodies are input data, not shell syntax. In particular, their quotes,
+        # slashes and semicolons must never reach the command lexer.
+        for delimiter, strip_tabs in documents:
+            for body_line in lines:
+                candidate = body_line.rstrip("\r\n")
+                if strip_tabs:
+                    candidate = candidate.lstrip("\t")
+                if candidate == delimiter:
+                    break
+    if header:
+        raise ValueError("Incomplete shell command")
+
+
 def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observed: bool) -> dict:
     if not cwd:
         return no_scope()
@@ -161,9 +262,7 @@ def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observ
         if depth > 5:
             return
         try:
-            lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
-            lexer.whitespace_split = True
-            words = list(lexer)
+            words = list(_shell_words(command))
         except ValueError:
             return
         segments = [[]]
@@ -192,9 +291,9 @@ def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observ
                 for arg in _command_operands(program, segment[1:]):
                     check(arg, "command", current)
             else:
-                for arg in segment[1:]:
+                for arg in _non_reader_operands(program, segment[1:]):
                     value = arg.partition("=")[2] if arg.startswith("-") and "=" in arg else arg
-                    if _EXPLICIT_PATH.match(value):
+                    if _plausible_explicit_path(value):
                         check(value, "command", current)
             if program == "cd":
                 destinations = [arg for arg in segment[1:] if not arg.startswith("-")]
