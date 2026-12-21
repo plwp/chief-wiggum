@@ -67,7 +67,7 @@ import emitters  # noqa: E402
 # for why both halves of the key are load-bearing. Kept on ONE line (not
 # ruff's multi-line parenthesized form) — the CTR-fh-041 dep-completeness
 # test's regex parses `from chief_wiggum import ...` as a single line.
-from chief_wiggum import assumptions, external_links, findings_cache  # noqa: E402
+from chief_wiggum import assumptions, customer_trace, external_links, findings_cache  # noqa: E402
 
 # Grandfather waivers (#215 F5): `adopt.py grandfather` records pre-adoption
 # baseline findings in <meta root>/adoption/grandfathered.json — for THIS gate,
@@ -213,6 +213,7 @@ GATE_SCOPE_CHANGED = "changed"
 @dataclass
 class TraceReport:
     defined: dict[str, str] = field(default_factory=dict)  # id -> kind
+    customer_trace: dict = field(default_factory=customer_trace.empty_report)
     # Agent guesses and unsourced rules are always report-only (#497), including
     # under --gate. They must never become unknowns that block dependent work.
     assumptions: list[dict] = field(default_factory=list)
@@ -375,6 +376,7 @@ class TraceReport:
     def to_dict(self) -> dict:
         return {
             "defined": self.defined,
+            "customer_trace": self.customer_trace,
             "assumptions": self.assumptions,
             "assumption_errors": self.assumption_errors,
             "unprovenanced_claims": self.unprovenanced_claims,
@@ -636,6 +638,7 @@ def _scanner_version() -> str:
         here.parent / "artifacts.py",
         cw_dir / "assumptions.py",
         cw_dir / "trace_ids.py",
+        cw_dir / "customer_trace.py",
         cw_dir / "trace_emission.py",
         cw_dir / "trace_links.py",
         cw_dir / "external_links.py",
@@ -885,6 +888,8 @@ def check(
     external_links_path: str | Path | None = None,
     grandfather_path: str | Path | None = None,
     today: date | None = None,
+    requirement_model=None,
+    target_root: str | Path | None = None,
     assumption_review_path: str | Path | None = None,
     assumption_review_input: str | Path | None = None,
 ) -> TraceReport:
@@ -901,7 +906,9 @@ def check(
     matching coverage gaps into ``grandfathered_contracts``, expired entries
     block again (see ``apply_grandfathers``). ``today`` (optional) overrides
     the clock used for justification/grandfather-expiry checks; defaults to
-    the real today."""
+    the real today. ``target_root`` supplies customer REQ definitions for a
+    doc-only check without scanning source; otherwise ``source_root`` supplies
+    both the target context and the source population."""
     schema = schema or load_schema()
     # Single epic-tree walk (#326): one EpicModel replaces what used to be five
     # independent rglob+read_text passes (extract_defined_ids,
@@ -909,7 +916,13 @@ def check(
     # extract_coverage_requirements, scan_epic_annotations) — every field below
     # is read from it, never re-derived by calling those five functions again.
     epic_model = build_epic_model(epic_dir)
-    defined = epic_model.defined_ids
+    # REQ authority is the target's customer record, never a copied epic heading.
+    defined = {rid: kind for rid, kind in epic_model.defined_ids.items() if kind != "REQ"}
+    requirements, record_error = {}, None
+    if target_root or source_root:
+        resolver = artifacts.Resolver.resolve(target_root or source_root)
+        requirements, record_error = customer_trace.load_record(resolver.customer_record())
+        defined.update(dict.fromkeys(requirements, "REQ"))
     id_bearing = epic_model.id_bearing_artifacts
     malformed = epic_model.malformed_ids
     coverage_requirements = epic_model.coverage_requirements
@@ -960,6 +973,33 @@ def check(
         id_bearing_artifacts=id_bearing, malformed_ids=malformed,
         source_annotations=source_ann_ids, external_annotations=external_ann_ids,
     )
+    if source_root:
+        # Customer coverage always needs the entire in-scope source tree, even
+        # when the epic's ticket-scoped scan uses --changed-since. Otherwise an
+        # unchanged verifying test would be falsely reported as absent.
+        texts, read_errors, customer_annotations = {}, [], list(epic_model.epic_annotations)
+        if requirements:
+            try:
+                scope = artifacts.load_scope_file(resolver.scope_path())
+                for rel in walk_source_files(Path(source_root)):
+                    if not _file_predicate(rel) or not artifacts.path_in_scope(scope, rel):
+                        continue
+                    text, error = read_text_safe(Path(source_root) / rel)
+                    if error:
+                        read_errors.append(f"{rel}: {error}")
+                        continue
+                    texts[rel] = text
+                    customer_annotations.extend(emit_source_annotations(rel, text, Path(rel).suffix))
+                customer_annotations.extend(a for a in annotations if id(a) in external_ann_ids)
+            except (OSError, ValueError) as exc:
+                read_errors.append(f"customer source scan: {type(exc).__name__}")
+        report.customer_trace = customer_trace.review(
+            requirements, record_error, customer_annotations, texts,
+            model=requirement_model,
+        )
+        if read_errors:
+            report.customer_trace["errors"].extend(read_errors)
+            report.customer_trace["outcome"] = "error"
     report.unscanned = unscanned
     ledger_file = epic_model.files.get("assumptions.json")
     report.assumptions, report.assumption_errors = assumptions.load_ledger(
@@ -1230,6 +1270,7 @@ def render_markdown(report: TraceReport, gate_scope: str = GATE_SCOPE_ALL) -> st
     if report.invalid_justifications:
         lines += ["", "## Invalid justifications", ""]
         lines += [f"- {d['source']}: {d['reason']}" for d in report.invalid_justifications]
+    lines.extend(customer_trace.render(report.customer_trace))
     if report.warnings:
         lines += ["", "## Warnings", ""] + [f"- {w}" for w in report.warnings]
     return "\n".join(lines) + "\n"
@@ -1374,7 +1415,7 @@ def self_test() -> int:
     """Replay every seeded defect and the clean corpus live; exit 1 if the gate
     no longer bites (a planted break goes unreported) or cries wolf (the clean
     corpus reports findings). The floor runs this before trusting the gate."""
-    failures = 0
+    failures = customer_trace.self_test()
     for seed_id, expected in SELF_TEST_EXPECTED.items():
         got = replay_seeded_trial({"seed_id": seed_id})
         ok = got == expected
@@ -1417,9 +1458,14 @@ def main(argv: list[str] | None = None) -> int:
         "epic_dir", nargs="?", default=None,
         help="docs/epics/<slug> directory with contract/invariant IDs; not required with --scanner-version",
     )
-    parser.add_argument("--source", help="Repo root to scan for @cw-trace annotations")
+    target_options = parser.add_mutually_exclusive_group()
+    target_options.add_argument("--source", help="Repo root to scan for @cw-trace annotations")
+    target_options.add_argument(
+        "--target", help="Target repo supplying customer REQ definitions for a doc-only check; "
+        "does not scan source or run the customer semantic review. Use --source for requirements scans.",
+    )
     parser.add_argument("--schema", default=str(DEFAULT_SCHEMA))
-    parser.add_argument("--gate", choices=["soundness", "coverage"], help="Fail (exit 1) on this gate's findings")
+    parser.add_argument("--gate", choices=["soundness", "coverage", "requirements"], help="Fail (exit 1) on this gate's findings")
     parser.add_argument(
         "--gate-scope", choices=[GATE_SCOPE_ALL, GATE_SCOPE_CHANGED], default=GATE_SCOPE_ALL,
         help="Which soundness findings may BLOCK (chief-wiggum#379). 'all' (default) is every "
@@ -1504,8 +1550,19 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_cache:
         os.environ[findings_cache.NO_CACHE_ENV] = "1"
 
-    if not args.epic_dir:
-        print("Error: epic_dir is required unless --scanner-version is given", file=sys.stderr)
+    if args.target and args.gate == "requirements":
+        print("Error: --gate requirements requires --source; --target resolves definitions only",
+              file=sys.stderr)
+        return 2
+
+    if not args.epic_dir and not args.source:
+        print("Error: epic_dir is required unless --source or --scanner-version is given", file=sys.stderr)
+        return 2
+
+    if args.epic_dir is None:
+        args.epic_dir = str(artifacts.Resolver.resolve(args.source).epics_dir())
+    elif not Path(args.epic_dir).exists():
+        print(f"Error: epic dir not found: {args.epic_dir}", file=sys.stderr)
         return 2
 
     if args.gate_scope == GATE_SCOPE_CHANGED and not args.changed_since:
@@ -1519,7 +1576,7 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    if args.gate_scope == GATE_SCOPE_CHANGED and args.gate == "coverage":
+    if args.gate_scope == GATE_SCOPE_CHANGED and args.gate in ("coverage", "requirements"):
         # Coverage under a partial scan is meaningless in EITHER direction —
         # every untouched contract looks uncovered. --changed-since already
         # documents this; make the combination an explicit error rather than
@@ -1545,12 +1602,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: cannot load TIM schema: {exc}", file=sys.stderr)
         return 2
 
-    # A missing epic dir is a usage error (a typo), not graceful absence.
-    if not Path(args.epic_dir).exists():
-        print(f"Error: epic dir not found: {args.epic_dir}", file=sys.stderr)
-        return 2
-
-    source_root = Path(args.source or ".")
+    source_root = Path(args.source or args.target or ".")
     resolver = artifacts.Resolver.resolve(source_root)
     if args.links:
         links_path = Path(args.links)
@@ -1561,7 +1613,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.external_links:
         external_links_path = Path(args.external_links)
-    elif resolver.mode == "sidecar":
+    elif args.source and resolver.mode == "sidecar":
         # Sidecar mode replaces in-source annotations with the external store
         # (#213 Phase C) — read it by default, beside trace-links.json.
         external_links_path = resolver.quality_dir() / external_links.STORE_NAME
@@ -1580,6 +1632,7 @@ def main(argv: list[str] | None = None) -> int:
             args.epic_dir, args.source, schema=schema, changed_since=args.changed_since,
             links_path=links_path, external_links_path=external_links_path,
             grandfather_path=grandfather_path,
+            target_root=args.target,
             assumption_review_path=args.assumption_review,
             assumption_review_input=args.write_assumption_review_input,
         )
@@ -1602,7 +1655,8 @@ def main(argv: list[str] | None = None) -> int:
             report.applicability != "error"
             and (args.gate is None
                  or (args.gate == "soundness" and report.soundness_ok_for_scope(args.gate_scope))
-                 or (args.gate == "coverage" and report.coverage_ok))
+                 or (args.gate == "coverage" and report.coverage_ok)
+                 or (args.gate == "requirements" and report.customer_trace["outcome"] == "pass"))
         )
         if gate_passed:
             write_links_sidecar(args.epic_dir, args.source, links_path)
@@ -1649,6 +1703,8 @@ def main(argv: list[str] | None = None) -> int:
     # contract every gate shares (docs/gate-rollout.md); the state is carried
     # by the banner and by "applicability": "error" / "outcome": "error" in
     # the JSON.
+    if args.gate == "requirements":
+        return int(report.customer_trace["outcome"] in ("findings", "error"))
     if args.gate and report.applicability == "error" and report.external_link_store_error:
         print(
             f"check_traceability: ERROR — {report.external_link_store_error}; "

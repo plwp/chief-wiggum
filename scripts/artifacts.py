@@ -375,6 +375,10 @@ class Resolver:
     def quality_dir(self) -> Path:
         return self.meta_root / "quality"
 
+    def customer_record(self) -> Path:
+        """Customer's exact words, sources, and statuses; follows meta election."""
+        return self.meta_root / "customer.json"
+
     def patterns_dir(self) -> Path:
         return self.meta_root / "patterns"
 

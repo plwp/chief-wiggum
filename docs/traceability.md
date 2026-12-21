@@ -29,6 +29,7 @@ issued. Business rules (from `/seed`/`/architect`) get IDs too:
 - `BR-<slug>-NNN` — business rule
 - `CTR-<slug>-NNN` — contract (a REQUIRES/ENSURES condition)
 - `INV-<slug>-NNN` — invariant
+- `REQ-<number>` — customer's requirement, using its existing customer-record ID
 
 IDs are *declared* in the epic docs by a markdown heading (`### CTR-order-001 …`),
 a bold label (`**INV-order-003**: …`), or a JSON `"id"` field in
@@ -86,10 +87,101 @@ python3 scripts/check_traceability.py --scanner-version
 ```
 
 It is a **separate pass**, not compile-time enforcement, and degrades gracefully:
-an epic with no annotations reports absence rather than failing. It proves a
-trace *link exists* — not that a guard is semantically correct (that is the
-Design-by-Contract verification frontier, out of scope; LSP symbol resolution
-is the cheaper next step). Mirrors `check_unresolved.py`.
+an epic with no annotations reports absence rather than failing. The epic checks
+prove a trace *link exists*. The separate customer check below also asks a model
+whether the cited tests' assertions check the customer's words. Neither proves
+that production behaves correctly. Mirrors `check_unresolved.py`.
+
+## Customer words → test assertions (#503)
+
+The target's customer record is `Resolver.customer_record()` in
+`scripts/artifacts.py`: `customer.json` beneath the elected **meta root**,
+following embedded/sidecar resolution. It is not searched for in another repo,
+and customer data need not enter a public repository. Its format is:
+
+```json
+{
+  "requirements": [
+    {
+      "id": "REQ-1",
+      "words": "Use delivery date to set the fee.",
+      "source": "customer-message-1",
+      "status": "agreed"
+    }
+  ]
+}
+```
+
+`words` preserves the customer's exact text; `source` identifies its evidence.
+IDs are unique `REQ-<number>` values. Status is `asked`, `agreed`, `superseded`,
+`withdrawn`, or `rejected`. Missing record means **inapplicable**; an unreadable,
+malformed, empty or incomplete record means **error**, never a passing scan.
+REQ definitions come only from this record, rather than copied epic headings.
+
+```python
+# @cw-trace guards REQ-1
+def fee(delivery_date): ...
+
+# @cw-trace verifies REQ-1
+def test_fee_uses_delivery_date(): ...
+```
+
+REQ is also a valid `realizes` target for a CTR/INV, so the guard inventory can
+follow epic links back to customer provenance. A production guard does not
+substitute for a test, nor does a probe/policy/telemetry citation.
+
+For staged architecture artifacts, `--target /path/to/target` resolves customer
+REQ definitions without scanning existing source or its external link store:
+
+```bash
+python3 scripts/check_traceability.py /path/to/staged/epic --target /path/to/target --gate soundness
+```
+
+`--target` and `--source` are alternatives. The doc-only check does not perform
+customer test coverage or semantic review; `--gate requirements` requires
+`--source` so an unperformed customer scan cannot be mistaken for a pass.
+
+```bash
+python3 scripts/check_traceability.py --source /path/to/target --format json
+# Explicit opt-in; default runs only report findings:
+python3 scripts/check_traceability.py --source /path/to/target --gate requirements
+python3 scripts/check_traceability.py --self-test
+```
+
+`customer_trace` in JSON (also rendered in text) lists every asked/agreed REQ
+without a test, tests citing superseded REQs, and every model-discovered guard,
+limit or rule lacking REQ, human, legal or data provenance, labelled an
+**assumption**. Discovery includes production files without any annotation.
+For human/legal/data provenance, cite concrete evidence near the rule, such as
+a decision reference, statute section or measured data artifact. Agent guesses
+and unsupported CTR/INV tags do not establish provenance.
+
+For every REQ with test citations, a model compares the exact words with each
+cited test's setup, inputs and assertions. Whole test files and annotation lines
+are supplied so a nearby unrelated test cannot satisfy the citation. Verdicts
+are `match`, `mismatch`, or `uncertain`, with evidence. The default model comes
+from the first required provider in the configured `reviewer` role. Evidence is
+sent inline through the existing consultation adapter in a disposable directory;
+it is not a licence to browse other customer records. Reviewers should consider
+their configured provider's data handling before running against private data.
+Provider failures, incomplete replies and unreadable source files are errors;
+there is no regex approximation of a language judgement.
+
+The customer pass always scans the complete source population within the target's
+meta `scope.json`, including when the epic scan uses `--changed-since`. Nested
+checkouts and the existing scanner's excluded paths/extensions remain excluded.
+Measured counts distinguish the number of requirements, test citations and
+successfully reviewed production files. External verified test links participate;
+suspect/unresolved external links do not establish test coverage.
+
+Findings are report-only by default and do not change the existing soundness or
+coverage gate contracts. `--gate requirements` opts into blocking on customer
+findings/errors. A missing record still reports inapplicable. The offline
+self-test plants a wrong-input test, a missing test, a superseded citation and an
+unprovenanced limit using a deterministic model double. It proves the reporting
+path catches these model findings, **not** that a live model always judges them
+correctly. Fixture/import context that is unavailable to the model must be
+reported as uncertain. This check does not execute the target's tests.
 
 ## Three measurement states (chief-wiggum#281, #289 vocabulary)
 

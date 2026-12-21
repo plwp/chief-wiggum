@@ -539,7 +539,9 @@ Run structural validation on the formal models:
 # Author the IDs before running this, don't run it against stub/TBD prose.
 # (Suspect-link propagation and `--write-links` are a /close-epic concern — no
 # code/test links exist to record yet at this stage.)
-"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$CW_TMP" --gate soundness --format text \
+# Resolve customer REQ definitions from the target's elected meta location,
+# even while the epic artifacts are staged in CW_TMP.
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$CW_TMP" --target "$TARGET_REPO" --gate soundness --format text \
   --assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"
 
 # Single-writer soundness gate — validates that "single write path"/"single source
