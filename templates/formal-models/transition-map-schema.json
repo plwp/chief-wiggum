@@ -74,9 +74,27 @@
       "required": ["from", "to", "event", "status"],
       "additionalProperties": false,
       "properties": {
-        "from": { "type": "string" },
+        "from": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+          ]
+        },
         "to": { "type": "string" },
         "event": { "type": "string" },
+        "id": {
+          "type": "string",
+          "description": "Stable transition identifier from the model, when supplied."
+        },
+        "test": {
+          "type": "string",
+          "description": "Named test reference from the model; presence is checked, not execution."
+        },
+        "test_status": {
+          "type": "string",
+          "enum": ["present", "missing"],
+          "description": "Whether the named test definition exists in the target repository."
+        },
         "tickets": {
           "type": "array",
           "items": { "type": "string" },
