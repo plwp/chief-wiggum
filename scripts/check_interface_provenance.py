@@ -84,6 +84,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from check_unresolved import MARKER_RE  # noqa: E402
+from chief_wiggum.hashing import scanner_version  # noqa: E402
 
 # Provenance types that record OBSERVATION of the real interface. Keep this set
 # closed: adding "ticket" here would restore the exact defect #350 was filed for.
@@ -335,6 +336,16 @@ def _render_text(report: Report, gating: bool) -> None:
               "docs/gate-rollout.md)")
 
 
+def _scanner_version() -> str:
+    """Fingerprint this scanner and its verdict dependencies for validation."""
+    here = Path(__file__).resolve()
+    cw = here.parent / "chief_wiggum"
+    return scanner_version(
+        here, cw / "hashing.py", cw / "trace_ids.py", cw / "trace_links.py",
+        here.parent / "check_unresolved.py",
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Check that declared external interfaces cite a verified source (chief-wiggum#350)"
@@ -345,6 +356,8 @@ def main(argv: list[str] | None = None) -> int:
         "--gate", action="store_true",
         help="Block (exit 1) on unsourced external interfaces. Report-only without it.",
     )
+    parser.add_argument("--scanner-version", action="version", version=_scanner_version(),
+                        help="Print the scanner fingerprint without scanning inputs")
     args = parser.parse_args(argv)
 
     targets = [Path(t) for t in args.targets]

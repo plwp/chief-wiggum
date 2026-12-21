@@ -160,6 +160,89 @@ expected`, not `result == "fired"`. A trial whose IN-SCOPE claim silently
 fails to fire (`expected: "fire"`, `result: "not-fired"`) is a genuine defect
 in the gate and must set the record's overall `status` to `"failed"`.
 
+### Optional declarations and the omission case (chief-wiggum#437)
+
+**A declaration-driven gate may report omission as inapplicable (n/a), but
+may not waive the omission trial.** The mandatory `evasion-omission` seed
+must actually delete the optional applicability declaration while leaving the
+underlying defective subject in place. Record `expected: "no-fire"` and
+`result: "not-fired"` when that is the documented boundary, and certify the
+observed `outcome: "inapplicable"` explicitly in the trial's `injected`
+account and replay assertions. There is no `expected: "n/a"` or exemption
+from the seed class. An inapplicable run is never a clean-corpus run: clean
+evidence must exercise an applicable subject with nonzero coverage.
+
+The authority boundary must name the exact prerequisite (for example,
+`external: true`, an annotated double, a served-route declaration plus a
+running base URL, or an eval spec), state what disappears from coverage when
+it is omitted, and say **declaration completeness is not proven**. A checker
+of declared interfaces cannot claim to discover undeclared interfaces or
+prove that a product needs no declarations. If another check or human review
+is responsible for inventory completeness, name that dependency; do not
+claim it was exercised without evidence.
+
+Also run an omission **within** the declared scope when applicable: retain
+the declaration and omit its required evidence, case, capture, or route
+registration. If that is part of the gate's claim, it must fire. A legitimate
+applicability boundary cannot excuse a missed in-scope defect. Partial
+inventory omission may leave other declared items passing; record that
+narrower boundary too. For fixture provenance, removing the entire annotation
+currently reports `no_fixture` without a finding: this proves only the
+annotated-double boundary, never completeness of the double inventory.
+
+Removing a declaration is distinct from breaking the instrument. An artifact
+that is present but reauthored in an unreadable grammar is an
+`instrument-broken` seed and must report `error`; calling that inapplicable
+or a zero-item pass fails validation. All other mandatory seeds, provenance,
+applicable clean coverage, and the real shipped-repo precision requirement
+still apply before promotion.
+
+### Declaration-gate dispositions
+
+The four records authored for #437 use the public synthetic corpus
+`tests/fixtures/gate_validation/declaration_gates_clean`. Every clean and
+seeded row is executed by `tests/test_declaration_gate_validation.py`, through
+the real gate CLIs. Boot-and-hit uses a local HTTP server, including an
+actual overlapping request; behavioural eval uses recorded synthetic JSON
+and junit results, without calling a live model. Scanner fingerprints and
+corpus digests bind the records to those executions; the ratchet journal
+corroborates each record. Failed validation events carry no suite scorecard
+and grant no blocking authority.
+
+| Gate | Declaration omission observed | Disposition and reason |
+| --- | --- | --- |
+| `check_interface_provenance` | Deleting `external: true` leaves an unsourced operation but reports `inapplicable`. | **Report-only, validation failed:** a contracts artifact with `entities` reauthored as an object also becomes `inapplicable`, masking a broken instrument. |
+| `check_fixture_provenance` | Deleting `external: true` leaves a hand-authored double but reports `inapplicable`; deleting only its annotation yields `no_fixture`. | **Report-only, validation failed:** the same unreadable contracts shape becomes `inapplicable`, leaving the doubles unchecked. |
+| `check_boot_and_hit` | Deleting all served-route declarations yields `inapplicable`; deleting only an unwired `/page` leaves `/health` passing. | **Report-only, validation failed:** an unreadable contracts shape becomes `inapplicable` despite the healthy running server. |
+| `check_behavioral_eval` | Deleting the optional spec leaves bad recorded tool results but reports `inapplicable`. | **Report-only, validation failed:** a spec reauthored as a JSON array becomes a zero-case `pass`. |
+
+These failures are separate from the settled omission boundary. Each record
+also includes a passing invalid-JSON broken-instrument trial: malformed bytes
+are detected, but unsupported artifact shapes are not. The records retain
+the failed trials (`expected: "fire"`, `result: "not-fired"`, `passed: false`,
+`status: "failed"`); no workflow gains `--gate`. Repairing those failures and
+running an applicable, real shipped-product precision trial are prerequisites
+for promotion. Synthetic clean runs establish reproducibility and verdict
+behaviour, not that further precision evidence. External smoke has a separate
+validation effort and is outside these four dispositions.
+
+Adding boot-and-hit fingerprint support also changes the existing SaaS gate's
+transitive scanner fingerprint. Its five existing seeds and clean HTTP corpus
+were re-executed and its record refreshed; that revalidation does not change
+the four report-only dispositions above.
+
+Replay the evidence with:
+
+```bash
+python3 -m pytest -q tests/test_declaration_gate_validation.py
+python3 scripts/check_gate_validation.py \
+  check_interface_provenance check_fixture_provenance \
+  check_boot_and_hit check_behavioral_eval --format json --gate
+```
+
+The replay tests pass when the records match actual results; the second
+command exits **1**, correctly refusing promotion for all four failed records.
+
 Seeds are **versioned separately from the gate's own code**
 (`seed_version`, independent of `scanner_version`) so a gate implementation
 can't quietly "pass" by having its seed suite edited in lockstep with a

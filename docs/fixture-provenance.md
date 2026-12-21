@@ -85,3 +85,10 @@ Report-only per `docs/gate-rollout.md`. No `--gate` until a passing `docs/qualit
 - **config indirection** — a capture path that resolves only under a build tag
 - **instrumentation-deleted** — the `capture=` attribute removed while the fixture stays
 - **sampling gaps** — one recorded fixture masking a hand-authored sibling for the same system
+
+Validation for chief-wiggum#437 is recorded in
+[gate-validation.md](gate-validation.md#declaration-gate-dispositions).
+The optional declaration omission is an executed boundary trial, not a waived
+seed. This gate remains **report-only** because the unsupported-shape
+`instrument-broken` trial fails; a real shipped-product precision run also
+remains outstanding. The checked-in record preserves that failure.

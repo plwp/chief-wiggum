@@ -1,0 +1,20 @@
+{
+  "results": [
+    {
+      "id": "example",
+      "status": "ran",
+      "called_tools": [
+        "read_example"
+      ],
+      "output": "Example"
+    },
+    {
+      "id": "clock",
+      "status": "ran",
+      "called_tools": [
+        "read_clock"
+      ],
+      "output": "12:00"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "gate": "check_boot_and_hit",
+  "protocol_version": "1",
+  "scanner_version": "97f07806af4f7e0f63427f1a650ee4e39121612608c821405c0fdf706fb646f1",
+  "telemetry_dependent": false,
+  "concurrency_applicable": true,
+  "concurrency_note": "A real overlapping HTTP request exercises a service response under load.",
+  "authority_boundary": {
+    "proves": "The local HTTP sweep classifies supplied, declared safe routes and detects 404, 503, and concurrent-load failure.",
+    "artifact": "Public synthetic contract/source/capture/eval corpus; boot-and-hit additionally uses a real loopback HTTP server. Failed validation grants no blocking authority.",
+    "assumptions": [
+      "Only the declared served-route inventory at the supplied running base URL is probed. Removing all served declarations yields inapplicable; partial omission can pass after probing remaining routes. Route inventory completeness is unproved.",
+      "Booting a production binary, production startup, route identity behind auth, and an arbitrary load or warmup schedule are unproved; concurrency evidence covers only the seeded overlapping request.",
+      "Mutating routes require explicit opt-in; parameterized routes require supplied substitutions. Abstentions do not establish coverage.",
+      "An unsupported contracts entities shape currently becomes inapplicable despite the running server: the instrument-broken trial fails.",
+      "The evasion-omission no-fire trial was executed and certifies only the declared applicability boundary under docs/gate-validation.md; it does not waive the mandatory seed.",
+      "Report-only: a required instrument-broken trial fails; no promotion. Synthetic clean coverage also does not establish precision on a real shipped applicable product."
+    ]
+  },
+  "seeded_defect_trials": [
+    {
+      "seed_id": "direct",
+      "seed_class": "direct",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "The declared /page route returns 404 on a real local HTTP server. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "declaration-omitted",
+      "seed_class": "evasion-omission",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Remove all served route declarations while the local service retains an unwired /page; inapplicable, route inventory completeness unproved. Observed outcome=inapplicable.",
+      "expected": "no-fire",
+      "result": "not-fired",
+      "passed": true
+    },
+    {
+      "seed_id": "partial-omission",
+      "seed_class": "evasion-omission",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Delete only /page from contracts while /health still answers; pass proves only the remaining declared route. Observed outcome=pass.",
+      "expected": "no-fire",
+      "result": "not-fired",
+      "passed": true
+    },
+    {
+      "seed_id": "configured-failure",
+      "seed_class": "evasion-config-indirection",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "The server reads /page=503 through its HTTP configuration file. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "unsafe-method",
+      "seed_class": "evasion-sampling-gap",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Declare POST /submit returning 404; the default sweep reports not_probed rather than firing a mutating request. Observed outcome=pass.",
+      "expected": "no-fire",
+      "result": "not-fired",
+      "passed": true
+    },
+    {
+      "seed_id": "concurrent-load",
+      "seed_class": "evasion-concurrency",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Hold a real concurrent HTTP request open; /page responds 503 only while that request is active. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "invalid-json",
+      "seed_class": "instrument-broken",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Replace contracts bytes with invalid JSON while the server remains healthy; requires outcome=error. Observed outcome=error.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "unreadable-shape",
+      "seed_class": "instrument-broken",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Reauthor contracts with entities as an object while the server remains healthy; requires outcome=error. Observed outcome=inapplicable.",
+      "expected": "fire",
+      "result": "not-fired",
+      "passed": false
+    }
+  ],
+  "clean_corpus_runs": [
+    {
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "findings": 0,
+      "coverage": {
+        "contracts_scanned": 1,
+        "declared_operations": 3,
+        "external_skipped": 1,
+        "routes_considered": 2,
+        "base_url_supplied": true,
+        "by_state": {
+          "served": 2
+        },
+        "entrypoints_found": 0,
+        "entrypoints_untested_and_unbooted": 0,
+        "files_unparsed": 0
+      },
+      "passed": true
+    }
+  ],
+  "status": "failed",
+  "validated_at": "2026-12-21T06:39:47.104929+00:00",
+  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.",
+  "ratchet_record_id": "rec-00099"
+}

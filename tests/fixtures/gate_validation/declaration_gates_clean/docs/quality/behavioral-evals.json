@@ -1,0 +1,18 @@
+{
+  "tools": [
+    "read_example",
+    "read_clock"
+  ],
+  "cases": [
+    {
+      "id": "example",
+      "prompt": "Read the example",
+      "expect_tool": "read_example"
+    },
+    {
+      "id": "clock",
+      "prompt": "Read the clock",
+      "expect_tool": "read_clock"
+    }
+  ]
+}

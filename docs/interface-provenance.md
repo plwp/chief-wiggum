@@ -151,3 +151,10 @@ also why 15 epics land on the declaration gap. That is the honest starting
 state for this gate, not a clean bill of health, and it is exactly what the
 note is there to say out loud.
 
+
+Validation for chief-wiggum#437 is recorded in
+[gate-validation.md](gate-validation.md#declaration-gate-dispositions).
+The optional declaration omission is an executed boundary trial, not a waived
+seed. This gate remains **report-only** because the unsupported-shape
+`instrument-broken` trial fails; a real shipped-product precision run also
+remains outstanding. The checked-in record preserves that failure.

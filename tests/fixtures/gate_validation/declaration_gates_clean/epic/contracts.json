@@ -1,0 +1,32 @@
+{
+  "entities": [
+    {
+      "name": "ExampleService",
+      "operations": [
+        {
+          "name": "read_external",
+          "method": "GET",
+          "path": "/remote",
+          "external": true,
+          "external_system": "ExampleAPI",
+          "derived_from": [
+            {
+              "type": "api_doc",
+              "ref": "https://example.com/api"
+            }
+          ]
+        },
+        {
+          "name": "health",
+          "method": "GET",
+          "path": "/health"
+        },
+        {
+          "name": "page",
+          "method": "GET",
+          "path": "/page"
+        }
+      ]
+    }
+  ]
+}
