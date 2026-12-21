@@ -78,6 +78,58 @@ output), and only switch it to `--gate` once step 2 is satisfied.
 | **Behavioural eval** | `check_behavioral_eval.py` | `--gate` | **NEW — report-only** (#354); wired report-only into `/close-epic` (Step 2j5), for products shipping an agent with tools. Reads the target's `docs/quality/behavioral-evals.json` golden set plus its RESULTS and asserts the outcome — the expected tool was actually called — not that config was well-formed. A pass with no recorded `called_tools` is `unverified`, never `verified`: exit status is not behaviour. A declared tool with no case is `no_case`. Deliberately ships NO lint for the sibling finding (a semantically circular schema — `get_date_info` requiring an `isoDate` to tell you today's date): the plausible heuristic is the same unmeasured prose-intent guess that was rejected for #350's hedge lint, and there is no corpus of real tool schemas to measure its precision against. No workflow passes `--gate` until a `docs/quality/validation/check_behavioral_eval.json` record exists |
 | **Fixture provenance** | `check_fixture_provenance.py` | `--gate` | **NEW — report-only** (#351); wired report-only into `/close-epic` (Step 2j6). A test double for a declared external system must be derived from a real captured interaction — `@cw-fixture <system> capture=<path>`, the fourth tag in the `@cw-*` family — and the capture must carry `captured_at`/`source`, so an invented file cannot satisfy the check as well as a real one (the obvious evasion). `no_fixture` is REPORTED and never a finding: not every external system needs a double, and inventing that requirement would be noise. Companion recorder `scripts/record_capture.py` stamps the provenance and records request header values as `<not recorded>` — every one of them, not just the obviously-secret names, since guessing which custom header carries a credential is the guess that leaks one. Cannot tell whether a capture is FAITHFUL (it may be edited afterwards) — that is `check_external_smoke.py`'s question. No workflow passes `--gate` until a `docs/quality/validation/check_fixture_provenance.json` record exists |
 | **Performance** | `check_perf.py` (via `saas_gate.py`) | `--gate` | **NEW — report-only** (#524); runs inside `/saas-gate`'s `performance` category. Three static rules with file:line output (`write-on-read` from a GET handler, `unbounded-list`, `read-in-loop`), a cold and warm walk against each operation's and screen's `latency_budget_ms` (default 2000 ms for GET operations and staff screens), and a production p50/p95 line for the morning briefing. Never walks build output; never fires a mutating request without `--probe-mutating`. Dry-run on a real shipped repo: 17 findings on main (7 in the areas of 4 open perf tickets, 2 false positives), and the reverted #434 fix adds 18 more, all on the reverted path. PR #527's review found five fail-open bugs; each is now a planted trial. Record: `docs/quality/validation/perf-gate.json` (report-only; not yet the full seeded protocol). See [perf-gate.md](perf-gate.md) |
+| **Handler-family protections** | `check_handler_family.py` | none | **NEW — report-only** (#378); sibling counts accompany every finding, including thin families. Precision is measured in use before any promotion; planted tests prove detection, not real-world precision. See below. |
+
+## Handler-family check (#378): measure precision in use
+
+The check ships report-only on thin evidence. No available handler-family corpus
+supports a credible precision estimate yet. **Measure precision in use before
+any promotion**; there is no `--gate` flag and no blocking workflow invocation.
+The manual sibling review remains necessary.
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_handler_family.py" --source "$TARGET_REPO"
+# Explicitly compare related handlers spread across sibling packages:
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_handler_family.py" --source "$TARGET_REPO" \
+  --family 'internal/endpoints/*' --json
+```
+
+Go `net/http` handlers are grouped by source-relative package directory and
+receiver type by default (free functions form their own group). Each repeated
+`--family` directory glob defines one explicit group, across receiver types;
+only matching directories participate in that mode. Overlapping groups report
+`error`. Choose groups by the product's route responsibilities, not to get a
+desired result. No metadata location is assumed or written.
+
+A protection is reported only when **every other handler** in its family has
+its lexical signal: named semaphore channel operations or acquire calls,
+`clientip.Derive` / client-IP helper calls, and blacklist calls. Each finding
+includes `file:line`, handler, family, protection, sibling count (excluding the
+flagged handler), and the siblings' locations. Even one sibling can raise a
+report; the visible denominator prevents presenting it as a strong norm.
+JSON and text carry `pass | findings | inapplicable | error`, with counts of
+files, handlers and compared families. No comparable family is `inapplicable`;
+missing source or unreadable source files are `error`, even on a partial scan.
+All report outcomes exit 0; invalid CLI arguments exit 2.
+
+The scanner reuses the performance check's Go lexer and function discovery.
+Comments, string literals, tests, generated files and dependency/build output
+do not vote. It checks direct function bodies, not helpers, middleware, import
+aliases or other frameworks/languages. It cannot prove non-blocking acquisition,
+fail-closed derivation, execution order or that a guard covers every path.
+It compares all handlers without guessing which ones touch external resources;
+health/public routes may legitimately differ. A `pass` means no signal omission
+in the measured families, not verified security.
+
+During use, retain the report with the revision and chosen family globs in the
+target's review evidence. Label each finding confirmed omission, false positive
+(with reason, including protection supplied elsewhere or a legitimate exception),
+or unreviewed. Report confirmed / (confirmed + false positive) alongside raw
+counts, unreviewed count and family sizes; no reviewed findings means precision
+is **unmeasured**, never 100%. Before proposing promotion, attach reviewed runs
+from shipped code with enough sibling evidence, known blind spots, and the
+passing validation record required by `docs/gate-validation.md`. Synthetic
+planted omission-and-repair tests alone do not meet that bar.
 
 ## From convention to protocol: `docs/gate-validation.md` (#168)
 
