@@ -1,5 +1,6 @@
 """Checkout boundaries are exercised through the production consult paths."""
 import json
+import shlex
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,123 @@ import providers
 import pytest
 
 ANSWER = "Review complete: no correctness findings in the checked change."
+
+
+@pytest.mark.parametrize("fragment", [
+    "/)[1])", "/name)", "/name[", '/"name"', "/name,other",
+    "/name=value", "/name+other", "/name*other", "/name{other}",
+], ids=["reported-fragment", "parenthesis", "bracket", "quotes", "comma",
+        "assignment", "addition", "glob", "braces"])
+def test_non_reader_code_fragments_are_not_paths(tmp_path, monkeypatch, fragment):
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": "tool " + shlex.quote(fragment)},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    text, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert text == ANSWER
+    assert usage.repo_scope["audit"] == "observed"
+    assert usage.repo_scope["outside_reads"] == []
+
+
+@pytest.mark.parametrize("interpreter", [
+    "python -c", "python3 -c", "python3.12 -Ic", "node -e", "node --eval",
+    "nodejs -p", "perl -e", "perl -ne", "perl -E",
+], ids=["python", "python3", "python-version-flags", "node", "node-long",
+        "node-print", "perl", "perl-bundled", "perl-features"])
+def test_interpreter_inline_programs_are_opaque(tmp_path, monkeypatch, interpreter):
+    # A bare slash must be excluded because it is source, not path punctuation.
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": interpreter + " " + shlex.quote("/")},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    text, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert text == ANSWER
+    assert usage.repo_scope["audit"] == "observed"
+    assert usage.repo_scope["outside_reads"] == []
+
+
+@pytest.mark.parametrize("command,target", [
+    ("cat ../other/file", "../other/file"),
+    ("ls /etc", "/etc"),
+    ("cd .. && cat file", "../file"),
+    ("sh -c 'cat ../other/file'", "../other/file"),
+    ("tool ../other/file", "../other/file"),
+    ("tool --input=../other/file", "../other/file"),
+    ("tool /outside/file", "/outside/file"),
+    ("tool '../other/file (copy)[1]'", "../other/file (copy)[1]"),
+    ("cat '../other/file)[1])'", "../other/file)[1])"),
+    ("python -c '\"/\"' ../other/file", "../other/file"),
+    ("node -e '\"/\"' ../other/file", "../other/file"),
+    ("perl -e '\"/\"' ../other/file", "../other/file"),
+    ("sed -n '/api/p' ../other/file", "../other/file"),
+    ("awk '/api/ {print $0}' ../other/file", "../other/file"),
+], ids=["cat", "ls", "cd", "shell", "unknown-relative", "unknown-option",
+        "unknown-absolute", "balanced-path", "reader-punctuation", "python-operand",
+        "node-operand", "perl-operand", "sed-operand", "awk-operand"])
+def test_outside_operands_still_fail_closed(tmp_path, monkeypatch, command, target):
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": command},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    with pytest.raises(RuntimeError, match="outside") as caught:
+        consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert {"path": str((tmp_path / target).resolve()), "source": "command"} in (
+        caught.value.repo_scope["outside_reads"]
+    )
+
+
+@pytest.mark.parametrize("command", [
+    "python3 - <<'PY'\nprint(1 / 2)\nPY",
+    'python3 - <<PY\nsep = "/"\nPY',
+    "python3 - <<'PY'\n'/'.join(parts)\nPY",
+    "python3 - <<'PY'\nprint(1 / 2); print(3 / 4)\nPY",
+    "python3 - <<'PY'\nprint('can\\'t /')\nPY",
+    "python3 - <<-PY\n\tprint(1 / 2)\n\tPY",
+    "python3 - <<FIRST <<'SECOND'\n1 / 2\nFIRST\n3 / 4\nSECOND",
+    '/bin/bash -lc ' + shlex.quote("python3 - <<'PY'\nprint(1 / 2)\nPY"),
+], ids=["division", "literal", "join", "source-semicolon", "source-quote",
+        "tab-stripped", "multiple", "bash-wrapper"])
+def test_heredoc_source_is_opaque_but_surrounding_reads_are_audited(
+    tmp_path, monkeypatch, command,
+):
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": command},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    text, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert text == ANSWER
+    assert usage.repo_scope["outside_reads"] == []
+
+    # Skipping a body must preserve commands on both sides of it.
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command":
+         "cat ../before; " + command + "\ncat ../after"},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    with pytest.raises(RuntimeError, match="outside") as caught:
+        consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert caught.value.repo_scope["outside_reads"] == [
+        {"path": str((tmp_path / "../before").resolve()), "source": "command"},
+        {"path": str((tmp_path / "../after").resolve()), "source": "command"},
+    ]
+
+
+@pytest.mark.parametrize("command", [
+    "python3 script.py -c ../other/file",
+    "node --eval=/ ../other/file",
+], ids=["script-flags", "eval-equals"])
+def test_interpreter_source_options_do_not_hide_outside_operands(
+    tmp_path, monkeypatch, command,
+):
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": command},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    with pytest.raises(RuntimeError, match="outside") as caught:
+        consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert caught.value.repo_scope["outside_reads"] == [
+        {"path": str((tmp_path / "../other/file").resolve()), "source": "command"},
+    ]
 
 
 def codex_stream(*items):
