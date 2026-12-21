@@ -9,5 +9,5 @@
     "allocate": { "from": ["ARC"], "to": ["ARC"] },
     "derive": { "from": ["BUD", "SLO", "CTR", "INV", "EDG"], "to": ["BUD", "SLO", "CTR", "INV", "BR"] }
   },
-  "id_pattern": "^(?:(BR|CTR|INV|ARC|EDG|SLO|BUD|ASM|PRC|MIG)-[a-z0-9][a-z0-9-]*-[0-9]{3}|REQ-[0-9]+)$"
+  "id_pattern": "^(?:(BR|CTR|INV|ARC|EDG|SLO|BUD|ASM|PRC|MIG)-[A-Za-z0-9][A-Za-z0-9-]*-[0-9]{3}|REQ-[0-9]+)$"
 }

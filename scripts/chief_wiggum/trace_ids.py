@@ -1,6 +1,6 @@
 """Single source of truth for the stable-ID grammar and trace verbs (#166).
 
-The TIM schema (``templates/formal-models/tim-schema.json``), the traceability
+The TIM schema (``templates/formal-models/tim-registry.json``), the traceability
 scanner (``scripts/check_traceability.py``), and the ratchet's definition
 hashing (``scripts/ratchet.py``) must agree on what a stable ID looks like — a
 kind added in one place but not the others is *silently dropped* by the

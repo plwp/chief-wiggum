@@ -72,7 +72,7 @@ def test_create_order(): ...
 `@cw-trace` annotations and reports **orphan business rules** (no realizing
 contract), **uncovered contracts** (no code guard), **untested contracts** (no
 verifying test), **dangling annotations** (reference to an undefined ID), and
-**invalid links** (a verb whose node types violate `templates/formal-models/tim-schema.json`).
+**invalid links** (a verb whose node types violate `templates/formal-models/tim-registry.json`).
 
 ```bash
 python3 scripts/check_traceability.py docs/epics/<slug> --source . --format json

@@ -17,7 +17,7 @@ import pytest
 import ratchet
 from chief_wiggum import trace_ids
 
-SCHEMA_PATH = Path(__file__).resolve().parents[1] / "templates" / "formal-models" / "tim-schema.json"
+SCHEMA_PATH = Path(__file__).resolve().parents[1] / "templates" / "formal-models" / "tim-registry.json"
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
 
 

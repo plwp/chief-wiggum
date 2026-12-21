@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://chief-wiggum.dev/schemas/gap-classification.json",
+  "$id": "https://chief-wiggum.dev/schemas/gap-classification-schema.json",
   "title": "Formal Gap Classification",
   "description": "Schema for classifying gaps between a formal model and an implementation. Used by the orchestrator to report conformance failures with precise, actionable categories.",
   "type": "object",

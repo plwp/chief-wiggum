@@ -165,7 +165,7 @@ from chief_wiggum.trace_links import (  # noqa: E402
     write_sidecar,
 )
 
-DEFAULT_SCHEMA = Path(__file__).resolve().parents[1] / "templates" / "formal-models" / "tim-schema.json"
+DEFAULT_SCHEMA = Path(__file__).resolve().parents[1] / "templates" / "formal-models" / "tim-registry.json"
 
 # Code/test annotations live in code/test files — not markdown. Prose docs
 # (including this checker's own examples and the epic's realizes lines) are

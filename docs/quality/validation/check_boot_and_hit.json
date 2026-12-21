@@ -1,7 +1,7 @@
 {
   "gate": "check_boot_and_hit",
   "protocol_version": "1",
-  "scanner_version": "277ffdc7647e0780bb98eff2e003ceb58326dc70330ee9ec3140f6f582884f97",
+  "scanner_version": "1e91fe664793bc22cd2ebca92fdf42c3c9a3f1b7eeb62247d519bbd461274110",
   "telemetry_dependent": false,
   "concurrency_applicable": true,
   "concurrency_note": "A real overlapping HTTP request exercises a service response under load.",
@@ -129,7 +129,7 @@
     }
   ],
   "status": "failed",
-  "validated_at": "2026-12-21T13:47:26.082285+00:00",
-  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.; local#6105 / PR #557: recorded seeds and applicable clean corpus replayed after merging main; existing failing seed dispositions and report-only authority preserved.",
-  "ratchet_record_id": "rec-00113"
+  "validated_at": "2026-12-21T14:59:40.114400+00:00",
+  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.; local#6105 / PR #557: recorded seeds and applicable clean corpus replayed after merging main; existing failing seed dispositions and report-only authority preserved.; local#6145 / PR #562: existing seeded trials and clean corpus replayed after merging main; existing failed trial dispositions and report-only authority preserved.",
+  "ratchet_record_id": "rec-00124"
 }
