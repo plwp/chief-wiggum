@@ -904,7 +904,10 @@ def governing_facts_for_file(
 
         # (e) Single-write-path invariants: is this file a (sanctioned?) writer?
         for inv in epic.sw_invariants:
-            sites = check_single_writer.emit_write_sites(rel, text)
+            try:
+                sites = check_single_writer.emit_write_sites(rel, text)
+            except SyntaxError as exc:
+                return [], warnings, f"{rel}: Python syntax at line {exc.lineno}: {exc.msg}"
             for w in check_single_writer.match_writers(sites, inv):
                 facts.append(Fact(
                     kind="writer",

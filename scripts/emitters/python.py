@@ -17,11 +17,16 @@ extensions: tuple[str, ...] = (".py",)
 
 
 def fact_kinds() -> tuple[str, ...]:
-    return ("write_site", "trace_annotation", "emit_site")
+    return ("write_site", "trace_annotation", "emit_site", "unscanned")
 
 
 def emit(path: str, content: str) -> list[Fact]:
-    facts: list[Fact] = [Fact("write_site", s) for s in emit_write_sites(path, content)]
+    try:
+        facts: list[Fact] = [Fact("write_site", s) for s in emit_write_sites(path, content)]
+    except SyntaxError as exc:
+        facts = [Fact("unscanned", {
+            "file": path, "reason": f"Python syntax at line {exc.lineno}: {exc.msg}",
+        })]
     facts += [
         Fact("trace_annotation", a)
         for a in emit_source_annotations(path, content, ".py")
