@@ -24,6 +24,16 @@ def test_render_includes_generic_and_unsupported_sections():
     assert "`.php`" in text
 
 
+def test_lua_tier_decision_records_clean_corpus_reason():
+    text = rld.render()
+    assert "### Tier decision: `.lua`" in text
+    assert "Pending tier decision: `.lua`" not in text
+    assert "tests/fixtures/lua_tier_clean" in text
+    assert "long comments" in text
+    assert "long strings" in text
+    assert "bracket_field" in text
+
+
 def test_render_documents_rust_designed_slot():
     text = rld.render()
     assert "## Designed, unbuilt slots" in text
