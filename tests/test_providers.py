@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import providers
 import pytest
@@ -455,15 +457,20 @@ def test_models_md_role_membership_claims_match_the_config():
                     if provider in (role.get("optional") or [])}
         return required, optional
 
-    # The claims made in models.md's OpenRouter table, transcribed.
-    claimed = {
-        "deepseek-flash": (set(), set()),
-        "deepseek": ({"divergence"}, set()),
-        "kimi": ({"divergence"}, set()),
-        "glm": (set(), {"divergence"}),
-        "qwen": (set(), {"divergence"}),
-        "minimax": (set(), {"divergence"}),
-    }
+    # Read the actual table: a stale sentence must fail even when this test
+    # wasn't edited alongside the config change.
+    prose = (Path(__file__).resolve().parents[1] / "models.md").read_text()
+    claimed = {}
+    for line in prose.splitlines():
+        row = re.match(r"^\| `([^`]+)` \| `[^`]+` \| \d+ \| (.+) \|$", line)
+        if not row:
+            continue
+        declarations = re.findall(r"\b(required|optional) in `([^`]+)`", row[2], re.I)
+        claimed[row[1]] = (
+            {role for kind, role in declarations if kind.lower() == "required"},
+            {role for kind, role in declarations if kind.lower() == "optional"},
+        )
+    assert set(_routed_openrouter_models()) <= set(claimed)
     for provider, (want_required, want_optional) in claimed.items():
         got_required, got_optional = membership(provider)
         assert got_required == want_required, (

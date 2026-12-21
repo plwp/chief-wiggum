@@ -274,6 +274,25 @@
       ],
       "optional_timeout_seconds": 300,
       "requires_repo_read": false
+    },
+    "claim_extractor": {
+      "required": [
+        "codex"
+      ],
+      "optional": [],
+      "requires_repo_read": false,
+      "optional_timeout_seconds": 180
+    },
+    "verifier": {
+      "required": [
+        "opus",
+        "codex"
+      ],
+      "optional": [
+        "deepseek"
+      ],
+      "optional_timeout_seconds": 180,
+      "requires_repo_read": false
     }
   }
 }

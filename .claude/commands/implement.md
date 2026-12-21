@@ -650,10 +650,22 @@ The PR is the final artifact — not before Steps 7–10 are complete.
   --implementation-cost "$TICKET_TMP/implementation-cost.md" \
   --require-cost \
   --base "$DEFAULT_BRANCH" --out "$TICKET_TMP/pr-body.md"
-gh pr create --repo "$owner_repo" --title "$pr_title" --body-file "$TICKET_TMP/pr-body.md" --base "$DEFAULT_BRANCH"
 ```
 
    (Omit `--model-conformance` / `--review` when they don't apply.) The helper adds `Closes #N`.
+
+   Check factual PR assertions (especially "all N tests passed") through the
+   claim graph before publication: cite the actual captured runner output with
+   repo `file:line` references, then apply `templates/research-worker-brief.md`
+   to a repo-local copy of the drafted body. Keep the generated `claims.json`
+   and verdict counts with review evidence. The captured output, not the author's
+   summary, is the source. Keep the checked body byte-identical to the published
+   one. Until `check_claims` has validated blocking authority this is report-only;
+   disclose ungrounded assertions and do not claim grounding passed.
+
+```bash
+gh pr create --repo "$owner_repo" --title "$pr_title" --body-file "$TICKET_TMP/pr-body.md" --base "$DEFAULT_BRANCH"
+```
 
 5. **Record the calibration point** for future `/create-issue` estimates — same `--cwd-prefix`/`--since-ts` window as the `actual` call, or `record` silently reverts to a tag-match-only slice (chief-wiggum#345). `--effort` is the issue's `S|M|L|XL` label (omit if none); `--estimate` when the issue carried a nominal cost:
 

@@ -1,0 +1,354 @@
+{
+  "status": "incomplete-not-promoted",
+  "purpose": "Two real research artifacts and a planted semantic defect in each, through the live pipeline.",
+  "required_families": [
+    "anthropic",
+    "openai"
+  ],
+  "unavailable": {
+    "anthropic": "Weekly usage quota exhausted.",
+    "deepseek": "Optional voice has no configured key.",
+    "google": "Alternative family has no configured project."
+  },
+  "precision": {
+    "value": null,
+    "reason": "No two-family grounded predictions; required second family unavailable. Accuracy is not established."
+  },
+  "escapes": {
+    "observed": 0,
+    "planted_artifacts": 2,
+    "limitation": "Rejection includes fail-closed quorum checks; it does not establish two-family semantic recall."
+  },
+  "trials": [
+    {
+      "artifact": "docs/research/claim-grounding-sqlite.md",
+      "variant": "clean",
+      "artifact_sha256": "bc51c4626ff59313d3920cbee1f327cb007a0741dd896da474dad6e9c127f3f1",
+      "scanner_version": "e8d80326fd7c7a0e14538c166f7db261f037698a1cb8b607bd2aae59d3900159",
+      "finished_at": "2026-12-19T15:30:13.142540+00:00",
+      "exit": 0,
+      "gate_requested": false,
+      "counts": {
+        "grounded": 0,
+        "partly": 0,
+        "disputed": 0,
+        "false": 0,
+        "unsourced": 0,
+        "unretrievable": 0,
+        "unverified": 2
+      },
+      "total": 2,
+      "ok": false,
+      "errors": [],
+      "sources": {
+        "https://www.sqlite.org/uri.html": {
+          "status": "retrieved",
+          "sha256": "9f8f3de7a68782938f7af2567821ce0eee9c529369ee1da2d224d23c594699d2",
+          "excerpt_sha256": "677d5638441b4d8b89f6f7e2ba8b294471a82734f7a501b46178b39170ed2f8a"
+        }
+      },
+      "voices": [
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "supported",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        },
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "supported",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        }
+      ],
+      "provider_fingerprint": "94c82a4d73c7d514977a47cd4c432a21e0868973a2fff552db6490795fc60519",
+      "mutation": null
+    },
+    {
+      "artifact": "docs/research/claim-grounding-sqlite.md",
+      "variant": "planted-false",
+      "artifact_sha256": "d7a40c2e487b4247812d04e1fe102ef998b68483cd4f4178ee4973a4161bdc98",
+      "scanner_version": "e8d80326fd7c7a0e14538c166f7db261f037698a1cb8b607bd2aae59d3900159",
+      "finished_at": "2026-12-19T15:30:36.442481+00:00",
+      "exit": 1,
+      "gate_requested": true,
+      "counts": {
+        "grounded": 0,
+        "partly": 0,
+        "disputed": 0,
+        "false": 2,
+        "unsourced": 0,
+        "unretrievable": 0,
+        "unverified": 0
+      },
+      "total": 2,
+      "ok": false,
+      "errors": [],
+      "sources": {
+        "https://www.sqlite.org/uri.html": {
+          "status": "retrieved",
+          "sha256": "9f8f3de7a68782938f7af2567821ce0eee9c529369ee1da2d224d23c594699d2",
+          "excerpt_sha256": "677d5638441b4d8b89f6f7e2ba8b294471a82734f7a501b46178b39170ed2f8a"
+        }
+      },
+      "voices": [
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "contradicted",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        },
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "contradicted",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        }
+      ],
+      "provider_fingerprint": "94c82a4d73c7d514977a47cd4c432a21e0868973a2fff552db6490795fc60519",
+      "mutation": "Replace mode=ro with mode=rw."
+    },
+    {
+      "artifact": "docs/research/claim-grounding-http.md",
+      "variant": "clean",
+      "artifact_sha256": "628c9de7061e999bd1383eefb4499973e00acd04999fa669ba95fe0171ff20bb",
+      "scanner_version": "e8d80326fd7c7a0e14538c166f7db261f037698a1cb8b607bd2aae59d3900159",
+      "finished_at": "2026-12-19T15:30:53.328470+00:00",
+      "exit": 0,
+      "gate_requested": false,
+      "counts": {
+        "grounded": 0,
+        "partly": 0,
+        "disputed": 0,
+        "false": 0,
+        "unsourced": 0,
+        "unretrievable": 0,
+        "unverified": 2
+      },
+      "total": 2,
+      "ok": false,
+      "errors": [],
+      "sources": {
+        "https://docs.python.org/3/library/urllib.error.html": {
+          "status": "retrieved",
+          "sha256": "0d80a8c43880317d945aafe684e65412a7d0d953c0441c9a4521dd324b09c3bf",
+          "excerpt_sha256": "c5720d44612d4af501662f77709858c4629b835da4f54ba6860ed14c43a0fab0"
+        }
+      },
+      "voices": [
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "supported",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        },
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "supported",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        }
+      ],
+      "provider_fingerprint": "94c82a4d73c7d514977a47cd4c432a21e0868973a2fff552db6490795fc60519",
+      "mutation": null
+    },
+    {
+      "artifact": "docs/research/claim-grounding-http.md",
+      "variant": "planted-false",
+      "artifact_sha256": "80ed6fb435796e2c67cbbc98f4dce56cbd4cdf12113d644399ce6f6804f424f4",
+      "scanner_version": "e8d80326fd7c7a0e14538c166f7db261f037698a1cb8b607bd2aae59d3900159",
+      "finished_at": "2026-12-19T15:31:11.610875+00:00",
+      "exit": 1,
+      "gate_requested": true,
+      "counts": {
+        "grounded": 0,
+        "partly": 0,
+        "disputed": 0,
+        "false": 2,
+        "unsourced": 0,
+        "unretrievable": 0,
+        "unverified": 0
+      },
+      "total": 2,
+      "ok": false,
+      "errors": [],
+      "sources": {
+        "https://docs.python.org/3/library/urllib.error.html": {
+          "status": "retrieved",
+          "sha256": "0d80a8c43880317d945aafe684e65412a7d0d953c0441c9a4521dd324b09c3bf",
+          "excerpt_sha256": "c5720d44612d4af501662f77709858c4629b835da4f54ba6860ed14c43a0fab0"
+        }
+      },
+      "voices": [
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "contradicted",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        },
+        {
+          "provider": "opus",
+          "family": "anthropic",
+          "model": "claude-opus-4-6",
+          "status": "error",
+          "verdict": null,
+          "error": "CalledProcessError"
+        },
+        {
+          "provider": "codex",
+          "family": "openai",
+          "model": null,
+          "status": "ok",
+          "verdict": "contradicted",
+          "error": null
+        },
+        {
+          "provider": "deepseek",
+          "family": "deepseek",
+          "model": "deepseek/deepseek-v4-pro",
+          "status": "error",
+          "verdict": null,
+          "error": "OpenRouterFailure"
+        }
+      ],
+      "provider_fingerprint": "94c82a4d73c7d514977a47cd4c432a21e0868973a2fff552db6490795fc60519",
+      "mutation": "Replace URLError with ValueError."
+    }
+  ],
+  "offline_self_test": {
+    "caught": 7,
+    "classes": 7,
+    "scope": "Transport fixtures exercise real mechanics; these are not live model accuracy trials."
+  },
+  "blocking_authority": false,
+  "review": {
+    "status": "pending",
+    "reason": "Cross-family code and privacy review attempted; Claude quota exhausted. Required before merge. No review approval is asserted."
+  }
+}

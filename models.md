@@ -53,7 +53,7 @@ are the `config/providers.json` names, which is what roles refer to — the
 | Provider | Model ID | Cost tier | Use for |
 |----------|----------|-----------|---------|
 | `deepseek-flash` | `deepseek/deepseek-v4-flash` | 1 | In no default role since 3 Nov 2026 (Pat: "We can probably drop the deepseek review from CW too"). Kept for an explicit `consult_ai.py deepseek-flash` call. |
-| `deepseek` | `deepseek/deepseek-v4-pro` | 2 | Required in `divergence`. Slower and dearer than flash; note its default 300s budget is often not enough for a large diff — pass `--timeout 900`. |
+| `deepseek` | `deepseek/deepseek-v4-pro` | 2 | Required in `divergence`; optional in `verifier` for source-only claim grounding (#486). Slower and dearer than flash; note its default 300s budget is often not enough for a large diff — pass `--timeout 900`. |
 | `kimi` | `moonshotai/kimi-k3` | 2 | Required in `divergence`. Carries its own 900s `timeout_seconds`. |
 | `glm` | `z-ai/glm-5.2` | 2 | Optional in `divergence`. |
 | `qwen` | `qwen/qwen3.7-max` | 2 | Optional in `divergence`. |
@@ -74,7 +74,9 @@ in practice:
 The `divergence` role exists to widen the quorum's *pretraining distribution*,
 not its prompting, and stays opt-in. No OpenRouter provider is in a default code
 role: `deepseek-flash` was dropped from `reviewer`, `risky_diff_review`,
-`explorer` and `architecture_critic` on 3 Nov 2026.
+`explorer` and `architecture_critic` on 3 Nov 2026. The source-only `verifier`
+role adds DeepSeek as an optional third family alongside its required Claude
+and Codex families; it receives claim/snapshot pairs, not repository code.
 
 ## Whisper (Local)
 
