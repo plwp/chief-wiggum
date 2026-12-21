@@ -276,6 +276,14 @@ concisely on stderr.
 
 ## Gate scope: blocking a worker only on what it owns (#379)
 
+When checking one epic in the target's resolved epic tree, references also
+resolve against sibling epics in the **same repository** (#458). The target's
+meta resolver supplies that tree in both embedded and sidecar modes. Scoping
+`--source` to a subdirectory still uses its repository's epic tree. Other
+epics' IDs do not enlarge the selected epic's coverage denominator or import
+their orphan business rules. Resolved links still undergo direction and node
+type validation; an ID absent from the repository's epic tree stays dangling.
+
 `--gate soundness` was not part of the per-ticket floor, so `@cw-trace`
 direction errors — `guards` on a test, `verifies` on production code — were
 introduced freely by implementation workers and surfaced three merges later at
@@ -483,6 +491,36 @@ A gap matching a **non-expired** entry moves into `grandfathered_contracts`
 (reported, non-blocking under `--gate coverage`); an **expired** entry does
 not waive — the gap blocks again, labeled **EXPIRED grandfather**. See
 [adopt.md](adopt.md) and `chief_wiggum.grandfather`.
+
+For a verbatim upstream file, an explicit
+`check_traceability:dangling:<source-relative-file>` entry waives dangling
+**in-source** annotations in exactly that file (#471). The key is a literal
+path relative to `--source`, with no glob or subtree matching. It does not
+waive the same IDs in another file, epic-document findings, external-link
+findings, or invalid link directions. These entries are added explicitly;
+`adopt.py grandfather` still generates the coverage keys above. Active entries
+retain each annotation's file, line, target, reason, owner and expiry in
+`grandfathered_contracts`; expired, missing or malformed expiry dates leave
+findings blocking and visible under **EXPIRED grandfather**.
+
+## Excluding vendored source (#471)
+
+Use repeatable `--exclude PATH` arguments to omit copied source without
+renaming or editing fixture bytes:
+
+```bash
+python3 scripts/check_traceability.py docs/epics/<slug> --source . \
+  --exclude tests/fixtures/upstream --exclude vendor/copied.py --gate soundness
+```
+
+Paths are literal files or directory subtrees relative to `--source`; absolute
+paths and `..` components are rejected. A directory exclusion matches path
+components, so `fixtures/vendor` does not exclude `fixtures/vendor-extra.py`.
+Exclusions apply before annotation cache lookup in both full and
+`--changed-since` scans, to unsupported-extension warnings, to external links,
+and when writing a `--write-links` sidecar. The report lists requested paths
+in its warnings. No fixture directory is excluded by default, and removing
+an exclusion restores its findings on the next scan.
 
 ## Coverage-requirement alternatives (#169)
 

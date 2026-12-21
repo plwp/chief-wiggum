@@ -73,9 +73,10 @@ from chief_wiggum import assumptions, customer_trace, external_links, findings_c
 # baseline findings in <meta root>/adoption/grandfathered.json — for THIS gate,
 # keyed `check_traceability:uncovered:<STABLE-ID>` /
 # `check_traceability:untested:<STABLE-ID>` (see chief_wiggum.grandfather for
-# the full key grammar). Mirrors the JUSTIFIED-waiver mechanics: a gap matching
+# the full key grammar), plus `check_traceability:dangling:<source-relative-file>`.
+# Mirrors the JUSTIFIED-waiver mechanics: a gap matching
 # a NON-EXPIRED entry moves into `grandfathered_contracts` (reported, never a
-# silent pass) and does not block coverage; an EXPIRED entry does NOT waive —
+# silent pass) and does not block its gate; an EXPIRED entry does NOT waive —
 # the gap goes back to blocking, labeled "EXPIRED grandfather".
 from chief_wiggum import grandfather as cw_grandfather  # noqa: E402
 
@@ -505,8 +506,55 @@ def _changed_since_predicate(rel: str) -> bool:
     return p.suffix in SOURCE_EXTS or p.suffix == ".json" or p.suffix in emitters.unsupported_extensions()
 
 
+def _normalise_excludes(exclude: list[str] | None) -> list[str]:
+    paths = []
+    for value in exclude or []:
+        path = Path(value)
+        if not value or path.is_absolute() or ".." in path.parts:
+            raise ValueError("--exclude paths must be relative to --source without '..'")
+        paths.append(path.as_posix())
+    return paths
+
+
+def _excluded(rel: str, exclude: list[str]) -> bool:
+    # Component boundaries matter: excluding fixtures/vendor must not exclude
+    # fixtures/vendor-extra.py. Paths are literal, not glob patterns.
+    return any(Path(rel).is_relative_to(path) for path in exclude)
+
+
+def _repository_root(path: str | Path) -> Path:
+    target = Path(path).resolve()
+    root = artifacts._git(target, "rev-parse", "--show-toplevel")
+    return Path(root) if root else target
+
+
+def _repository_ids(epic_dir: str | Path, source_root: str | Path | None) -> dict[str, str]:
+    """Resolve references in sibling epics, without importing their obligations.
+
+    Only the target's resolver-owned epic tree is authoritative. Arbitrary
+    fixture directories and other repositories cannot supply host definitions.
+    """
+    target = _repository_root(source_root if source_root is not None else epic_dir)
+    epics = artifacts.Resolver.resolve(target).epics_dir().resolve()
+    selected = Path(epic_dir).resolve()
+    if selected.parent != epics:
+        return {}
+    defined = {}
+    for sibling in sorted(epics.iterdir()):
+        if sibling.is_dir() and sibling.resolve() != selected:
+            # Nested repositories have their own gates and definitions.
+            if (sibling / ".git").exists() or not sibling.resolve().is_relative_to(epics):
+                continue
+            # Customer REQ authority remains the target's customer record;
+            # sibling headings can only supply architecture IDs.
+            defined.update({rid: kind for rid, kind in build_epic_model(sibling).defined_ids.items()
+                            if kind != "REQ"})
+    return defined
+
+
 def unsupported_extension_counts(
-    source_root: str | Path, only_files: set[str] | None = None
+    source_root: str | Path, only_files: set[str] | None = None,
+    *, exclude: list[str] | None = None,
 ) -> dict[str, int]:
     """Count files with a RECOGNIZED-but-unsupported extension (#162) — one
     ``scripts/emitters`` has no emitter for at all (language-specific or
@@ -514,12 +562,15 @@ def unsupported_extension_counts(
     Never silent: this feeds a ``coverage`` warning in ``check()`` instead of
     the file simply disappearing from the scan with no trace."""
     root = Path(source_root)
+    exclude = _normalise_excludes(exclude)
     counts: dict[str, int] = {}
     if not root.exists():
         return counts
     candidates = sorted(only_files) if only_files is not None else walk_source_files(root)
     unsupported = emitters.unsupported_extensions()
     for rel in candidates:
+        if _excluded(rel, exclude):
+            continue
         suffix = Path(rel).suffix
         if suffix not in unsupported:
             continue
@@ -529,19 +580,25 @@ def unsupported_extension_counts(
     return counts
 
 
-def scan_source(source_root: str | Path, only_files: set[str] | None = None) -> list[Annotation]:
+def scan_source(
+    source_root: str | Path, only_files: set[str] | None = None,
+    *, exclude: list[str] | None = None,
+) -> list[Annotation]:
     """Walk source/test/verification files, emitting ``@cw-trace`` annotations
     per file. Public, backward-compatible entry point (code_query.py and many
     existing tests call this expecting a plain ``list[Annotation]``) — a thin
     wrapper over ``_scan_source_and_unscanned``, which additionally tracks
     files that could not be READ at all (chief-wiggum#282); ``check()`` calls
     that directly so it can surface them, never silently."""
-    annotations, _unscanned = _scan_source_and_unscanned(source_root, only_files=only_files)
+    annotations, _unscanned = _scan_source_and_unscanned(
+        source_root, only_files=only_files, exclude=exclude,
+    )
     return annotations
 
 
 def _scan_source_and_unscanned(
-    source_root: str | Path, only_files: set[str] | None = None
+    source_root: str | Path, only_files: set[str] | None = None,
+    *, exclude: list[str] | None = None,
 ) -> tuple[list[Annotation], list[dict]]:
     """Language files route through the per-language emitter registry
     (``scripts/emitters`` — the gate consumes the SAME dispatch path the
@@ -572,6 +629,7 @@ def _scan_source_and_unscanned(
     dropped file.
     """
     root = Path(source_root)
+    exclude = _normalise_excludes(exclude)
     annotations: list[Annotation] = []
     unscanned: list[dict] = []
     if not root.exists():
@@ -587,14 +645,20 @@ def _scan_source_and_unscanned(
     scanner_hash: str | None = None
     if not findings_cache.disabled():
         try:
-            manifest = build_manifest(root)
+            manifest_root = _repository_root(root)
+            source = root.resolve()
+            manifest = {
+                (manifest_root / rel).relative_to(source).as_posix(): sha
+                for rel, sha in build_manifest(manifest_root).items()
+                if (manifest_root / rel).is_relative_to(source)
+            }
         except ManifestError:
             manifest = None
         if manifest is not None:
             scanner_hash = _scanner_version()
 
     for rel in candidates:
-        if not _file_predicate(rel):
+        if not _file_predicate(rel) or _excluded(rel, exclude):
             continue
         path = root / rel
         blob_sha = manifest.get(rel) if manifest is not None else None
@@ -678,6 +742,7 @@ def build_report(
     malformed_ids: tuple[dict, ...] | list[dict] = (),
     source_annotations: set[int] | None = None,
     external_annotations: set[int] | None = None,
+    repository_ids: dict[str, str] | None = None,
 ) -> TraceReport:
     """Build the trace report. ``coverage_requirements`` (#169, optional) maps a
     contract ID to a list of ``source_kind`` alternatives (e.g.
@@ -695,6 +760,9 @@ def build_report(
     tell a finding the current diff owns from one it merely inherited. See
     ``TraceReport.soundness_ok_for_scope``."""
     report = TraceReport(defined=dict(defined))
+    # Wider lookup for link validation only; coverage and applicability retain
+    # the selected epic's denominator. Local definitions take precedence.
+    reference_ids = {**(repository_ids or {}), **defined}
     link_types = schema.get("link_types", {})
     coverage_requirements = coverage_requirements or {}
 
@@ -724,7 +792,7 @@ def build_report(
 
     for ann in annotations:
         # Dangling: references an ID that isn't defined.
-        if ann.target not in defined:
+        if ann.target not in reference_ids:
             report.dangling.append(_finding(ann))
             continue
         rule = link_types.get(ann.verb)
@@ -737,15 +805,15 @@ def build_report(
                 _finding(ann, reason=f"{ann.verb} cannot originate from {ann.source_kind}")
             )
             continue
-        if defined[ann.target] not in rule["to"]:
+        if reference_ids[ann.target] not in rule["to"]:
             report.invalid_links.append(
-                _finding(ann, reason=f"{ann.verb} cannot target {defined[ann.target]}")
+                _finding(ann, reason=f"{ann.verb} cannot target {reference_ids[ann.target]}")
             )
             continue
         if ann.verb == "realizes":
             # Only a realizes from a *defined* contract/invariant counts; a stray
             # realizes with no declaring contract above it doesn't clear the orphan.
-            if ann.source_id and ann.source_id in defined:
+            if ann.source_id and ann.source_id in reference_ids:
                 realized.add(ann.target)
             else:
                 report.invalid_links.append(
@@ -857,7 +925,9 @@ def apply_grandfathers(
     ``entries`` is the ``id -> entry`` map from
     ``<meta root>/adoption/grandfathered.json`` (``chief_wiggum.grandfather``).
     Keys for this gate: ``check_traceability:uncovered:<ID>`` /
-    ``check_traceability:untested:<ID>``. Mirrors ``apply_justifications``: a
+    ``check_traceability:untested:<ID>`` / ``check_traceability:dangling:<file>``.
+    The dangling key waives only in-source annotations in that exact file.
+    Mirrors ``apply_justifications``: a
     NON-EXPIRED entry moves the gap out of uncovered/untested into
     ``grandfathered_contracts``; an EXPIRED entry does NOT waive — the gap
     stays blocking and is listed in ``expired_grandfathers`` for labeling.
@@ -877,6 +947,23 @@ def apply_grandfathers(
                 gaps.remove(cid)
                 report.grandfathered_contracts.append(record)
 
+    # Dangling waivers name an exact source-relative FILE, never an ID: a
+    # copied upstream file must not waive the same ID in production code.
+    for finding in list(report.dangling):
+        if finding.get("origin") != ORIGIN_SOURCE:
+            continue
+        entry = entries.get(f"check_traceability:dangling:{finding['file']}")
+        if entry is None:
+            continue
+        record = {**finding, "id": finding["file"], "gap": "dangling",
+                  "expiry": entry.get("expiry"), "owner": entry.get("owner"),
+                  "reason": entry.get("reason")}
+        if cw_grandfather.is_expired(entry, today):
+            report.expired_grandfathers.append(record)
+        else:
+            report.dangling.remove(finding)
+            report.grandfathered_contracts.append(record)
+
 
 def check(
     epic_dir: str | Path,
@@ -887,6 +974,7 @@ def check(
     links_path: str | Path | None = None,
     external_links_path: str | Path | None = None,
     grandfather_path: str | Path | None = None,
+    exclude: list[str] | None = None,
     today: date | None = None,
     requirement_model=None,
     target_root: str | Path | None = None,
@@ -906,10 +994,15 @@ def check(
     matching coverage gaps into ``grandfathered_contracts``, expired entries
     block again (see ``apply_grandfathers``). ``today`` (optional) overrides
     the clock used for justification/grandfather-expiry checks; defaults to
-    the real today. ``target_root`` supplies customer REQ definitions for a
-    doc-only check without scanning source; otherwise ``source_root`` supplies
-    both the target context and the source population."""
+    the real today. ``exclude`` contains literal source-relative files or
+    directory subtrees omitted from source scanning and external links.
+    Sibling epic IDs in the target's resolved meta tree validate references
+    without expanding the selected epic's coverage obligations. ``target_root``
+    supplies customer REQ definitions for a doc-only check without scanning
+    source; otherwise ``source_root`` supplies both the target context and the
+    source population."""
     schema = schema or load_schema()
+    exclude = _normalise_excludes(exclude)
     # Single epic-tree walk (#326): one EpicModel replaces what used to be five
     # independent rglob+read_text passes (extract_defined_ids,
     # find_id_bearing_artifacts, scan_malformed_ids,
@@ -942,13 +1035,25 @@ def check(
             # predicate is widened with unsupported extensions so a changed
             # .php/.cpp still triggers the coverage warning (scan_source
             # filters back down through _file_predicate itself).
-            only_files = changed_paths(source_root, changed_since, predicate=_changed_since_predicate)
-        source_annotations, unscanned = _scan_source_and_unscanned(source_root, only_files=only_files)
+            # The git manifest uses repository-relative paths, even when the
+            # requested source boundary is a subdirectory. Rebase before the
+            # source-relative selection and exclusion checks.
+            root = _repository_root(source_root)
+            source = Path(source_root).resolve()
+            changed = changed_paths(root, changed_since)
+            only_files = {
+                (root / rel).relative_to(source).as_posix()
+                for rel in changed if (root / rel).is_relative_to(source)
+            }
+            only_files = {rel for rel in only_files if _changed_since_predicate(rel)}
+        source_annotations, unscanned = _scan_source_and_unscanned(
+            source_root, only_files=only_files, exclude=exclude,
+        )
         # Identity of the SOURCE-derived annotations, for #379 provenance. Under
         # --changed-since these are exactly the annotations in the diff.
         source_ann_ids |= {id(a) for a in source_annotations}
         annotations += source_annotations
-        unsupported = unsupported_extension_counts(source_root, only_files=only_files)
+        unsupported = unsupported_extension_counts(source_root, only_files=only_files, exclude=exclude)
     external = None
     if external_links_path is not None:
         # Re-anchor every stored link against the CURRENT source. Only ok
@@ -959,6 +1064,10 @@ def check(
         external = external_links.verify_links(
             external_links_path, Path(source_root) if source_root else Path(".")
         )
+        external = {
+            status: [e for e in entries if not _excluded(e["file"], exclude)]
+            for status, entries in external.items()
+        }
         for entry in external["ok"]:
             source_kind = classify_source_kind(entry["file"], Path(entry["file"]).suffix)
             for cid in entry["ids"]:
@@ -972,7 +1081,10 @@ def check(
         defined, annotations, schema, coverage_requirements=coverage_requirements,
         id_bearing_artifacts=id_bearing, malformed_ids=malformed,
         source_annotations=source_ann_ids, external_annotations=external_ann_ids,
+        repository_ids=_repository_ids(epic_dir, target_root or source_root),
     )
+    if exclude:
+        report.warnings.append("source paths explicitly excluded: " + ", ".join(exclude))
     if source_root:
         # Customer coverage always needs the entire in-scope source tree, even
         # when the epic's ticket-scoped scan uses --changed-since. Otherwise an
@@ -982,7 +1094,8 @@ def check(
             try:
                 scope = artifacts.load_scope_file(resolver.scope_path())
                 for rel in walk_source_files(Path(source_root)):
-                    if not _file_predicate(rel) or not artifacts.path_in_scope(scope, rel):
+                    if (not _file_predicate(rel) or _excluded(rel, exclude)
+                            or not artifacts.path_in_scope(scope, rel)):
                         continue
                     text, error = read_text_safe(Path(source_root) / rel)
                     if error:
@@ -1130,6 +1243,7 @@ def write_links_sidecar(
     epic_dir: str | Path,
     source_root: str | Path | None,
     path: str | Path,
+    *, exclude: list[str] | None = None,
 ) -> dict:
     """Write the ``docs/quality/trace-links.json`` sidecar (#169) from the
     CURRENT scan: every ``@cw-trace`` link's definition hash, at the moment
@@ -1151,7 +1265,7 @@ def write_links_sidecar(
     epic_model = build_epic_model(epic_dir)
     annotations = list(epic_model.epic_annotations)
     if source_root:
-        annotations += scan_source(source_root)
+        annotations += scan_source(source_root, exclude=exclude)
     current_hashes = epic_model.definition_hashes
     body = build_sidecar(annotations, current_hashes, scanner_version=_scanner_version())
     # Version binding (#213): stamp the target HEAD the sidecar was computed
@@ -1464,6 +1578,11 @@ def main(argv: list[str] | None = None) -> int:
         "--target", help="Target repo supplying customer REQ definitions for a doc-only check; "
         "does not scan source or run the customer semantic review. Use --source for requirements scans.",
     )
+    parser.add_argument(
+        "--exclude", action="append", default=[], metavar="PATH",
+        help="Exclude a literal file or directory subtree relative to --source (repeatable). "
+             "Applies to full/changed scans and --write-links; paths are reported in warnings.",
+    )
     parser.add_argument("--schema", default=str(DEFAULT_SCHEMA))
     parser.add_argument("--gate", choices=["soundness", "coverage", "requirements"], help="Fail (exit 1) on this gate's findings")
     parser.add_argument(
@@ -1515,7 +1634,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Path to the adoption grandfather file (#215; adopt.py writes "
         f"<meta root>/{cw_grandfather.GRANDFATHER_RELPATH}). Defaults to that resolver "
         "location for the --source target. Keys for this gate: "
-        "check_traceability:uncovered:<ID> / check_traceability:untested:<ID>. "
+        "check_traceability:uncovered:<ID> / check_traceability:untested:<ID> / "
+        "check_traceability:dangling:<source-relative-file>. "
         "Non-expired entries waive matching gaps (reported under Grandfathered); "
         "EXPIRED entries block again.",
     )
@@ -1632,10 +1752,14 @@ def main(argv: list[str] | None = None) -> int:
             args.epic_dir, args.source, schema=schema, changed_since=args.changed_since,
             links_path=links_path, external_links_path=external_links_path,
             grandfather_path=grandfather_path,
+            exclude=args.exclude,
             target_root=args.target,
             assumption_review_path=args.assumption_review,
             assumption_review_input=args.write_assumption_review_input,
         )
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
     except ManifestError as exc:
         # Bad --changed-since ref, non-git --source, missing HEAD, no git binary:
         # a usage error, reported concisely — never a traceback.
@@ -1659,7 +1783,7 @@ def main(argv: list[str] | None = None) -> int:
                  or (args.gate == "requirements" and report.customer_trace["outcome"] == "pass"))
         )
         if gate_passed:
-            write_links_sidecar(args.epic_dir, args.source, links_path)
+            write_links_sidecar(args.epic_dir, args.source, links_path, exclude=args.exclude)
         else:
             print(
                 f"check_traceability: --write-links skipped — --gate {args.gate} did not pass "
