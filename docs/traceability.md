@@ -305,6 +305,12 @@ hashing-version change cannot be distinguished from the algorithm change.
 Subsequent definition edits are compared normally. Other readers, including
 the ratchet, skip incompatible digests until that baseline is migrated.
 
+For the item-boundary upgrade in PR #553, run
+[`ratchet.py migrate-definition-hashes`](ratchet.md#upgrading-to-markdown-item-boundaries-chief-wiggum467)
+before the normal traceability scan. It verifies the old digest against the
+unchanged current definitions, migrates both the ratchet and trace sidecar,
+and refuses mismatched text instead of accepting it as part of the upgrade.
+
 With matching hashing versions, each recorded link is compared against the
 ID's CURRENT definition hash. A mismatch is **SUSPECT**
 — reported in `suspect_links`/`suspect_contracts`, distinct from both dangling

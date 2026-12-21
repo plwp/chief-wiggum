@@ -36,7 +36,7 @@ Symbol anchoring is TIERED (settled in #213 — reuse, don't reimplement):
   a declaration regex (chief-wiggum#313: this tier used to hold its own copy
   of that knowledge and it silently fell behind write_emission's when C# was
   added). The span runs from the symbol's declaration line to the next
-  declaration (mirroring ``hashing.hash_markdown_defs`` block semantics).
+  declaration.
 - beyond that — **skip-with-warning**: the entry is recorded/reported as
   ``unresolved`` with a reason, never dropped (same doctrine as
   ``verifier_hashes``' ``unscanned`` counts).
@@ -126,9 +126,8 @@ def _regex_span(
     lines: list[str], symbol: str, suffix: str | None = None
 ) -> tuple[SymbolSpan | None, str | None]:
     """Regex tier: the span runs from the symbol's declaration line to the line
-    before the next declaration (or EOF), trailing blanks trimmed — the same
-    block semantics as ``hashing.hash_markdown_defs``. ``suffix`` is threaded
-    through to ``write_emission._decl_name`` so a suffix-gated regex (C#'s
+    before the next declaration (or EOF), trailing blanks trimmed. ``suffix``
+    is threaded through to ``write_emission._decl_name`` so a suffix-gated regex (C#'s
     CS_FUNC_RE) is dispatched exactly like ``_enclosing_symbol`` does — never
     a parallel gating decision (chief-wiggum#313)."""
     decls = [(i, name) for i, line in enumerate(lines) if (name := _decl_name(line, suffix))]
