@@ -15,6 +15,14 @@ business rule ──realizes──▶ contract/invariant ──guards/ensures─
 
 ## Stable IDs
 
+Rules, limits and defaults also carry provenance or a per-epic `ASM-<slug>-NNN`
+reference. ASM-backed facts stay **UNVERIFIED**; assumption findings are always
+report-only and never affect either gate's exit code. See
+[the assumption ledger contract](assumptions.md) for the ledger fields,
+claim-local citations, supersession by customer/human decisions, and review
+requirements. ASM ids track uncertainty alongside this graph; they are not
+new contract nodes or proof that a rule is true.
+
 `/architect` assigns every contract and invariant a stable ID, immutable once
 issued. Business rules (from `/seed`/`/architect`) get IDs too:
 

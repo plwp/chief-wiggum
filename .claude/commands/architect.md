@@ -104,6 +104,26 @@ mkdir -p "$EPIC_DIR"
 ```
 **On exit 1, STOP.** Do not write contracts. Fix the probe, or relay the blocked stop/question and its `rule` command to the operator (only they can clear it; a generic "go" is not a ruling; see `/implement-wave` Step 1). The probe passing is presence plus content, not evidence: read the hand-check answer against the baseline result before going on. If the baseline already answers the success question, tell the operator before designing anything, and record a stop (`direction_gate.py stop`) if they agree. Once the gate is clear, commit the probe on its own (embedded mode; in sidecar mode `$EPIC_DIR` is outside the tree), so the Step 7 installer still finds a clean repo: `git -C "$TARGET_REPO" add "$EPIC_DIR/reality-probe.md" && git -C "$TARGET_REPO" commit -m "docs: reality probe for $EPIC_SLUG"`.
 
+### Step 1d: Update the assumption ledger before contracts
+
+Read `$CW_HOME/docs/assumptions.md` and run:
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/assumptions.py" init --repo "$TARGET_REPO" --epic "$EPIC_SLUG"
+```
+
+Read and update `$EPIC_DIR/assumptions.json`, preserving seed/plan entries.
+Record new architecture guesses in plain words with agent/date, used_in,
+data_test, settling_question and class: agent. Test proposed limits against
+customer statements and available real data before turning them into contracts;
+data contradicting a guess is evidence to correct the plan. Every rule, limit
+or default cites its provenance or an ASM. ASM-backed facts remain **UNVERIFIED**
+in contracts, models and worker briefs; an ASM never grants permission to invent
+a customer behaviour rule. Assumptions never block work or enter the unresolved
+or direction gates. A later contradicting customer/human decision supersedes
+the ASM and all copied uses are updated per the shared contract. Persist the
+ledger with the epic artifacts using the resolved footprint mode.
+
 ### Step 2: Explore the codebase
 
 Launch an **explorer worker** (contract: `docs/worker-contracts.md#read-only-explorer-worker`) to understand the current state of the areas this epic will touch. *Claude Code adapter:* `subagent_type: "Explore"`, thoroughness "very thorough". The worker should report:
@@ -467,6 +487,13 @@ The synthesised artifacts are the most critical output in the pipeline — every
 
 #### 5a. Mechanical validation
 
+First perform the full-prose LLM review in `docs/assumptions.md` with
+`REVIEW_EPIC_DIR="$CW_TMP"`. Read every exported file and write the claim spans
+yourself. The shared procedure resolves a separate `$ASSUMPTION_REVIEW_TMP`
+directory, outside these staged artifacts, so review inputs cannot become
+contract declarations. Refresh the review after any prose edits; report findings
+or an unexercised review without blocking on assumptions.
+
 Run structural validation on the formal models:
 
 ```bash
@@ -512,7 +539,8 @@ Run structural validation on the formal models:
 # Author the IDs before running this, don't run it against stub/TBD prose.
 # (Suspect-link propagation and `--write-links` are a /close-epic concern — no
 # code/test links exist to record yet at this stage.)
-"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$CW_TMP" --gate soundness --format text
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$CW_TMP" --gate soundness --format text \
+  --assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"
 
 # Single-writer soundness gate — validates that "single write path"/"single source
 # of truth" invariants carry well-formed `controls_field` + `sanctioned_writers`

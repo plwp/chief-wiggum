@@ -158,6 +158,11 @@ def _compute(model: EpicModel) -> None:
 
     for rel, f in model.files.items():
         text = f.text
+        # Planning guesses are report-only metadata, never graph declarations
+        # or ratchet goalposts. Even malformed ASM ids and quoted contract ids
+        # in this ledger must not block work or change the contract baseline.
+        if rel == "assumptions.json":
+            continue
 
         # --- raw_definitions: EVERY file, including justifications/, line-tracked
         # (code_query._locate_definitions' exact algorithm: setdefault-style

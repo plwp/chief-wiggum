@@ -147,6 +147,24 @@ EPIC_SLUG=$("${CW_PY:-python3}" "$CW_HOME/scripts/env.py" slug "Epic: [Name]")
 "${CW_PY:-python3}" "$CW_HOME/scripts/direction_gate.py" check --repo "$target_root" --epic "$EPIC_SLUG" --action plan-epic
 ```
 
+### Step 2a: Write the per-epic assumption ledger
+
+Read `$CW_HOME/docs/assumptions.md` and initialize this epic's ledger:
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/assumptions.py" init --repo "$target_root" --epic "$EPIC_SLUG"
+```
+
+Read the printed `assumptions.json` path and preserve earlier entries. Add each
+planning guess in plain words with agent/date, used_in, data_test,
+settling_question and class: agent. Check proposed rules against customer words
+and available target data; cite the source or ASM wherever a rule/limit/default
+is used. Mark ASM-backed facts **UNVERIFIED** in the plan and ticket briefs.
+Assumptions never block work or become dependencies. A contradicting customer
+or human decision supersedes the ASM immediately; record it and update all
+uses under the shared contract. Persist the ledger with the epic artifacts
+(commit embedded files; retain resolved sidecar files outside the target).
+
 ### Step 3: Build the dependency graph
 
 For each ticket in the epic, determine:
@@ -274,6 +292,12 @@ milestone above already exists, so this only assigns issues to it;
 ```
 
 ### Step 7: Offer next steps
+
+First perform the full-prose LLM review in `docs/assumptions.md` against the
+resolved epic directory. Read every exported file, write the claim spans
+yourself, then run traceability with
+`--assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"`. Include findings and
+any unexercised review in the hand-back; assumptions remain report-only.
 
 ```markdown
 Epic planned. Next steps:

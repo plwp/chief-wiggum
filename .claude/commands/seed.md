@@ -67,7 +67,7 @@ Most seed failures are not bad architecture — they're architecture built on **
    - Domain caveats stated by the team ("ignore test accounts", "EU revenue is net of VAT")
    - Demo scenarios and UI suggestion prompts/empty-state copy grounded in real requests
 
-Write the findings to `$CW_TMP/domain-context.md` with **citations** (file paths, PR links, ticket links) for every claim. Facts that cannot be confirmed against a real source are written with an explicit `TBD:` marker — these gate dependent work later (`/architect` and `/implement-wave` run `check_unresolved.py` against artifacts).
+Write the findings to `$CW_TMP/domain-context.md` with **citations** (file paths, PR links, ticket links) for every claim. Agent guesses go into the per-epic ledger below and remain **UNVERIFIED**; they never become `TBD:`/`UNRESOLVED:` blockers. Keep genuinely unresolved external-interface requirements in the existing provenance workflow.
 
 If the product has no existing data source and no usage history (true greenfield), note that in `domain-context.md` and move on — don't invent ceremony.
 
@@ -212,6 +212,28 @@ Based on the architecture decisions, domain context, and requirements docs, plan
 - **Milestone 1** — First user-facing value (often a free tier or demo)
 - **Milestone 2** — Core paid features
 - **Milestone 3** — Advanced features, ongoing workflows
+
+**Assumption ledger before authoring the backlog (#497).** Read `$CW_HOME/docs/assumptions.md`.
+For each epic/milestone above, choose its actual name as `$EPIC_NAME` and run:
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/assumptions.py" init --repo "$TARGET_DIR" --epic "$EPIC_NAME"
+```
+
+Write all guesses from discovery and architecture into that epic's resolved
+`assumptions.json` (plain words, agent/date, used_in, data_test, settling_question,
+class: agent). Include shared product guesses in each epic where used, preserving
+their original identity/date and cross-referencing their source. Compare proposed
+limits with target data before adopting them. Follow the shared contract for
+non-blocking work and immediate supersession by customer/human decisions;
+carry ASM references and **UNVERIFIED** labels into issue briefs. Persist each
+ledger alongside the epic artifacts, including in sidecar mode.
+
+After authoring each epic's prose and backlog, perform the full-prose LLM
+review in `docs/assumptions.md` against that epic's resolved directory. Read
+every exported file, write the claim spans yourself, then run traceability with
+`--assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"`. Include findings and
+any unexercised review in the hand-back; assumptions remain report-only.
 
 For each issue, define:
 - Clear title (imperative voice)

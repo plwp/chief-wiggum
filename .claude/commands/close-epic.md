@@ -73,6 +73,28 @@ Steps 2 (traceability), 2b (transition map), 2c (unresolved), **3 (integration t
 
 The manifest carries `target_sha` — the target repo's HEAD at the moment this audit ran. Steps 2b/2c/3 below reuse the manifest's fields ONLY while `target_sha` still matches the current `$TARGET_REPO` HEAD (`git -C "$TARGET_REPO" rev-parse HEAD`) — provably the same state, nothing observed since could have changed. A step running AFTER a mutation (Step 2f's ratchet-journal commit in embedded mode is the one that can move HEAD mid-close) is not looking at stale data by accident: the sha mismatch is the signal to fall back to that step's own standalone recomputation, never to silently trust an old manifest.
 
+### Step 1c: Review the assumption ledger (report-only)
+
+Read `$CW_HOME/docs/assumptions.md` and the epic's `assumptions.json`. Render it:
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/assumptions.py" brief "$EPIC_DIR" > "$CW_TMP/close-epic/assumptions.md"
+```
+
+Review every entry against target data and later customer/human decisions.
+Record data tests actually exercised and their results; a contradicting decision
+supersedes the ASM immediately. Update stale used_in locations and briefs,
+preserving the superseded entry and its source. Include the ledger and any
+unprovenanced-claim findings in Step 9's reviewer prompt and Step 10's
+retrospective. Report remaining **UNVERIFIED** assumptions, missing/invalid
+ledgers and data tests not exercised. Assumptions never block work or epic close;
+no answered settling question or empty ledger is required.
+
+Perform the full-prose LLM review in `docs/assumptions.md` against `$EPIC_DIR`:
+read every exported file and write `$ASSUMPTION_REVIEW_TMP/review.json` yourself.
+Include its findings or an unexercised review in the close report. Refresh it
+after any epic prose changes before the Step 2d traceability run.
+
 ### Step 2: Traceability audit
 
 Parse and audit the traceability matrix with the tested helper. It returns per-status counts, coverage %, and the gap list (rows with no test, or `missing`/`failing` status):
@@ -183,7 +205,8 @@ If `.gates.<name>.authority.demoted == true`, a previously-wired gate's record w
 Prove every contract/invariant is realized, guarded by code, and verified by a test — from the `@cw-trace` annotations (see `docs/traceability.md`). Only pass `--gate coverage` if Step 2c2's `$TRACEABILITY_VALIDATED` is `true`; otherwise drop `--gate coverage` and report the finding instead. **One invocation does both the coverage scan and the sidecar write** (#323 — `--write-links` is a no-op when the gate doesn't pass, so it always rides the same run instead of a second full annotation scan of the whole repo moments later):
 
 ```bash
-"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$EPIC_DIR" --source "$TARGET_REPO" --gate coverage --write-links --format text
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$EPIC_DIR" --source "$TARGET_REPO" --gate coverage --write-links --format text \
+  --assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"
 ```
 
 **Uncovered contracts** (no code `@cw-trace guards/ensures`) and **untested contracts** (no test `@cw-trace verifies`) are findings — the contract isn't proven implemented/tested. Dangling annotations (a tag referencing an ID that no longer exists) indicate a refactor left a stale link; fix the link or the ID. Degrades gracefully when the epic uses no annotations.
@@ -766,6 +789,10 @@ Present the full epic close report:
 ### Traceability
 - X/Y acceptance criteria covered and passing
 - Gaps: [list any missing coverage]
+
+### Assumptions (report-only)
+- Entries reviewed, superseded decisions and stale uses corrected
+- Remaining UNVERIFIED assumptions, provenance findings and probes not exercised
 
 ### Integration Tests
 - X/Y passing

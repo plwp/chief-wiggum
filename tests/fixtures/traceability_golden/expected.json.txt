@@ -5,8 +5,42 @@
     "BR-order-001": "BR",
     "INV-order-003": "INV"
   },
+  "assumptions": [],
+  "assumption_errors": [],
+  "unprovenanced_claims": [
+    {
+      "file": "contracts.md",
+      "line": 1,
+      "claim": "### CTR-order-001 \u2014 valid date range",
+      "reason": "no provenance or ASM id",
+      "origin": "epic"
+    },
+    {
+      "file": "contracts.md",
+      "line": 7,
+      "claim": "### CTR-order-002 \u2014 idempotent creation",
+      "reason": "no provenance or ASM id",
+      "origin": "epic"
+    },
+    {
+      "file": "invariants.md",
+      "line": 1,
+      "claim": "- **BR-order-001**: orders must have a positive total",
+      "reason": "no provenance or ASM id",
+      "origin": "epic"
+    },
+    {
+      "file": "invariants.md",
+      "line": 2,
+      "claim": "- **INV-order-003**: order status never regresses",
+      "reason": "no provenance or ASM id",
+      "origin": "epic"
+    }
+  ],
   "counts": {
     "defined": 4,
+    "unprovenanced_claims": 4,
+    "assumption_errors": 0,
     "orphan_business_rules": 0,
     "uncovered_contracts": 1,
     "untested_contracts": 2,
