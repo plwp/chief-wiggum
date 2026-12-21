@@ -475,6 +475,32 @@ parser (`go-test-json`, `junit-xml`, `trx`, or `pass-fail-lines`):
 }
 ```
 
+## Upgrading to Markdown item boundaries (chief-wiggum#467)
+
+After updating CW, before editing epic definitions or scoring an adopted repo,
+migrate its stored definition hashes with the updated checkout's interpreter:
+
+```bash
+python3 scripts/ratchet.py migrate-definition-hashes --repo /path/to/target
+python3 scripts/ratchet.py migrate-definition-hashes --repo /path/to/target --apply
+```
+
+The first command previews the changes. The second recomputes both the old
+declaration-to-next-declaration hashes and the new item-bounded hashes from the
+same current docs. A stored hash must match one of them; otherwise the command
+exits 1, names the ID and store, and writes nothing. Run this on unchanged epic
+definitions: an actual wording change needs the existing explicit amendment
+and review workflow, rather than being accepted as an algorithm upgrade.
+
+The migration resolves embedded/sidecar state and `epic_docs` through the ratchet
+config. It appends a chained amendment for affected high-water contracts,
+re-derives the display cache, updates scorecard hashes, and migrates trace-link
+hashes and their pipeline versions. It preserves historical records, passing
+tests, verifier bodies, quality measures, and link validation provenance; it
+does not claim to have run tests or revalidated source annotations. Repeating
+it makes no further changes. Commit these generated artifacts with the upgrade
+before running the normal gates. CW's own artifacts are migrated in PR #553.
+
 ## CLI
 
 ```bash

@@ -1,8 +1,8 @@
 {
   "links": [
     {
-      "definition_hash": "6e72382a52a60a16d09e71374b2dbd424f22606edf0379bbe633a9366a10b3a6",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "26a026b78b0e671e7a093f453ecf5a815744842b797a6ae3afbc8fbef4971893",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 46,
       "source_kind": "INV",
@@ -11,7 +11,7 @@
     },
     {
       "definition_hash": "90378689a3bde7408c087a7c219dbbe4495a343efe2bef8abbb2038c8670448b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 56,
       "source_kind": "INV",
@@ -19,8 +19,8 @@
       "verb": "realizes"
     },
     {
-      "definition_hash": "6e72382a52a60a16d09e71374b2dbd424f22606edf0379bbe633a9366a10b3a6",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "26a026b78b0e671e7a093f453ecf5a815744842b797a6ae3afbc8fbef4971893",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 77,
       "source_kind": "INV",
@@ -29,7 +29,7 @@
     },
     {
       "definition_hash": "3169b384bc0cf38ae31fce75c1203db7bad3d20ff404f66fa2c83fe60e3eaa20",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 87,
       "source_kind": "INV",
@@ -38,7 +38,7 @@
     },
     {
       "definition_hash": "deea11f8e9bbe95cfbd3373fa073a68eeb5bcafb47a0e7da739a57c47d72738e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 93,
       "source_kind": "INV",
@@ -47,7 +47,7 @@
     },
     {
       "definition_hash": "83ae1059a5c50425ba3c5e2b907a45a6e6c593a0427832830b2dbbeea7d2286e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 105,
       "source_kind": "INV",
@@ -56,7 +56,7 @@
     },
     {
       "definition_hash": "1c451e7edda4db1e15612206482818e58e2c767d8880dd57a765d6aea4643e5f",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "invariants.md",
       "line": 146,
       "source_kind": "INV",
@@ -65,7 +65,7 @@
     },
     {
       "definition_hash": "1c451e7edda4db1e15612206482818e58e2c767d8880dd57a765d6aea4643e5f",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 68,
       "source_kind": "CTR",
@@ -74,7 +74,7 @@
     },
     {
       "definition_hash": "90378689a3bde7408c087a7c219dbbe4495a343efe2bef8abbb2038c8670448b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 132,
       "source_kind": "CTR",
@@ -83,7 +83,7 @@
     },
     {
       "definition_hash": "3169b384bc0cf38ae31fce75c1203db7bad3d20ff404f66fa2c83fe60e3eaa20",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 203,
       "source_kind": "CTR",
@@ -92,7 +92,7 @@
     },
     {
       "definition_hash": "deea11f8e9bbe95cfbd3373fa073a68eeb5bcafb47a0e7da739a57c47d72738e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 279,
       "source_kind": "CTR",
@@ -100,8 +100,8 @@
       "verb": "realizes"
     },
     {
-      "definition_hash": "6e72382a52a60a16d09e71374b2dbd424f22606edf0379bbe633a9366a10b3a6",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "26a026b78b0e671e7a093f453ecf5a815744842b797a6ae3afbc8fbef4971893",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 337,
       "source_kind": "CTR",
@@ -110,7 +110,7 @@
     },
     {
       "definition_hash": "83ae1059a5c50425ba3c5e2b907a45a6e6c593a0427832830b2dbbeea7d2286e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "models/contracts.json",
       "line": 400,
       "source_kind": "CTR",
@@ -119,7 +119,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "retrospective.md",
       "line": 134,
       "source_kind": "CTR",
@@ -127,8 +127,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "retrospective.md",
       "line": 143,
       "source_kind": "INV",
@@ -136,8 +136,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "1409c684cb734c82810e15abdc2efe5ae4f65cce558ae717b705c00a40891f48",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "472dce61d827704c65887fa84a62bcdc71cfffdde9d0e692c870d015bd76313d",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 82,
       "source_kind": "code",
@@ -146,7 +146,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 298,
       "source_kind": "code",
@@ -154,8 +154,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "677b04cc1c72485088670a9eb67dcc3a562fa7b1bf9d2374024723b04cb2a561",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "9200732451c51a5a8b5e2c9aeb730129b27fb9b3837888652cb5d5bcd5833108",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 311,
       "source_kind": "code",
@@ -164,7 +164,7 @@
     },
     {
       "definition_hash": "fb9970bd0ad1235795b9c6097e07e81499964aedf438efaef848001006dbdc39",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 320,
       "source_kind": "code",
@@ -173,7 +173,7 @@
     },
     {
       "definition_hash": "255c9a4896cdbdb212090367247119568e6d553e500bbf7b9b28890f7501b333",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 473,
       "source_kind": "code",
@@ -182,7 +182,7 @@
     },
     {
       "definition_hash": "aabc554cea4592ce3197e44c500e9e028efc9b95cd30cba4765dc371d35a951e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 473,
       "source_kind": "code",
@@ -191,7 +191,7 @@
     },
     {
       "definition_hash": "af43526da3c3b05035cd69ef8aecff3222174fe8ef78901beaf1d8aeffffa349",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 500,
       "source_kind": "code",
@@ -200,7 +200,7 @@
     },
     {
       "definition_hash": "255c9a4896cdbdb212090367247119568e6d553e500bbf7b9b28890f7501b333",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 500,
       "source_kind": "code",
@@ -209,7 +209,7 @@
     },
     {
       "definition_hash": "aabc554cea4592ce3197e44c500e9e028efc9b95cd30cba4765dc371d35a951e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 500,
       "source_kind": "code",
@@ -218,7 +218,7 @@
     },
     {
       "definition_hash": "5bb943b8c49c1c2078e2dc52cc9a30462061f3fbe05698db2644fede038fc267",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 533,
       "source_kind": "code",
@@ -226,8 +226,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "1409c684cb734c82810e15abdc2efe5ae4f65cce558ae717b705c00a40891f48",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "472dce61d827704c65887fa84a62bcdc71cfffdde9d0e692c870d015bd76313d",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 713,
       "source_kind": "code",
@@ -235,8 +235,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 713,
       "source_kind": "code",
@@ -245,7 +245,7 @@
     },
     {
       "definition_hash": "af43526da3c3b05035cd69ef8aecff3222174fe8ef78901beaf1d8aeffffa349",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 783,
       "source_kind": "code",
@@ -254,7 +254,7 @@
     },
     {
       "definition_hash": "2afa6cd583aa392702a347c5acea279cb6d5d8fac0569c34cb1a4847e3921a6e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 783,
       "source_kind": "code",
@@ -263,7 +263,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_architecture.py",
       "line": 806,
       "source_kind": "code",
@@ -272,7 +272,7 @@
     },
     {
       "definition_hash": "c767b287f1b86a94446bcb603c9a9fb87a969372baa285877787b412c37c132b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 106,
       "source_kind": "code",
@@ -281,7 +281,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 151,
       "source_kind": "code",
@@ -290,7 +290,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 151,
       "source_kind": "code",
@@ -298,8 +298,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "19fab6c8541622837566a8b13c1acea180221a560d7034687828c4cf0a648943",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "3b27381b22c4b512b2c0ed8b4562e47a1a1f06d87625d142925cf115e5b486ac",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 199,
       "source_kind": "code",
@@ -308,7 +308,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 412,
       "source_kind": "code",
@@ -316,8 +316,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 412,
       "source_kind": "code",
@@ -326,7 +326,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 489,
       "source_kind": "code",
@@ -335,7 +335,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_gate_validation.py",
       "line": 539,
       "source_kind": "code",
@@ -343,8 +343,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/check_traceability.py",
       "line": 411,
       "source_kind": "code",
@@ -353,7 +353,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 141,
       "source_kind": "code",
@@ -361,8 +361,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 141,
       "source_kind": "code",
@@ -371,7 +371,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 174,
       "source_kind": "code",
@@ -380,7 +380,7 @@
     },
     {
       "definition_hash": "a1bf09d4103d190075de6155d3344e64288e0ae3a2e2530cc483ab66ffe65547",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 201,
       "source_kind": "code",
@@ -388,8 +388,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a026b69d2d68196bbfee09b5a50251f3624ce1a59e093da38cea242ac2b42272",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "05963a6888cbec36362d4fc86531797517b6995468d19980b1e0ebaf6860cced",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 201,
       "source_kind": "code",
@@ -398,7 +398,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 201,
       "source_kind": "code",
@@ -406,8 +406,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a026b69d2d68196bbfee09b5a50251f3624ce1a59e093da38cea242ac2b42272",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "05963a6888cbec36362d4fc86531797517b6995468d19980b1e0ebaf6860cced",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 241,
       "source_kind": "code",
@@ -416,7 +416,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 330,
       "source_kind": "code",
@@ -424,8 +424,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "1093f62d4e3d2b0cd15b8d0d5c6176411f5acbfb4dc9041b16849d1dc3fa1112",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "95826fd5ca64ac675cb96402be234676905458aaeb782f42df1806c9f9ea206b",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 330,
       "source_kind": "code",
@@ -434,7 +434,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 330,
       "source_kind": "code",
@@ -442,8 +442,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/chief_wiggum/review.py",
       "line": 330,
       "source_kind": "code",
@@ -452,7 +452,7 @@
     },
     {
       "definition_hash": "74f150e9bcb2d8b01645f04043f8b350a1f85f630e42c60b3fde412736fc9220",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ci_scaffold.py",
       "line": 173,
       "source_kind": "code",
@@ -460,8 +460,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ci_scaffold.py",
       "line": 173,
       "source_kind": "code",
@@ -470,7 +470,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ci_scaffold.py",
       "line": 173,
       "source_kind": "code",
@@ -478,8 +478,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ci_scaffold.py",
       "line": 173,
       "source_kind": "code",
@@ -488,7 +488,7 @@
     },
     {
       "definition_hash": "463d8521be7e7fd4fc0732d925c97679bf1a7ed0ab6acdd42ab22e199f80d43a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 242,
       "source_kind": "code",
@@ -496,8 +496,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "ecfd85a635087610a4367180770d485b33e63ffe4c81a11461024d12a6feee4e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "a0fc8f4200583bbf5c4ccef5f438c8db4f660254023444db46db36bc0ad40057",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 242,
       "source_kind": "code",
@@ -506,7 +506,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 242,
       "source_kind": "code",
@@ -515,7 +515,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 514,
       "source_kind": "code",
@@ -523,8 +523,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "2bd656897b79ac926452f4a5cf40251551100b1399f2d54317760e3b3ce8e8c7",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "9b1eb0edb74d81b9bc505aac57b40767a0f4d68a3739bb6f1ff52a60c1e24add",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 514,
       "source_kind": "code",
@@ -532,8 +532,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 514,
       "source_kind": "code",
@@ -542,7 +542,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 747,
       "source_kind": "code",
@@ -550,8 +550,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "4723bad2c1c61bbe474ae40d752a9ab1ee0c49bd4f0a9f3eafe9bbf6ff446090",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "e02072754a045e8732ccb471a5a81af7b50b3df45638fff50d2ab356333be540",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 747,
       "source_kind": "code",
@@ -560,7 +560,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 747,
       "source_kind": "code",
@@ -568,8 +568,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/code_query.py",
       "line": 747,
       "source_kind": "code",
@@ -577,8 +577,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 158,
       "source_kind": "code",
@@ -587,7 +587,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 316,
       "source_kind": "code",
@@ -596,7 +596,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 329,
       "source_kind": "code",
@@ -605,7 +605,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 422,
       "source_kind": "code",
@@ -614,7 +614,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 431,
       "source_kind": "code",
@@ -623,7 +623,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 482,
       "source_kind": "code",
@@ -632,7 +632,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 482,
       "source_kind": "code",
@@ -641,7 +641,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 568,
       "source_kind": "code",
@@ -650,7 +650,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 577,
       "source_kind": "code",
@@ -659,7 +659,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/consult_ai.py",
       "line": 601,
       "source_kind": "code",
@@ -668,7 +668,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 189,
       "source_kind": "code",
@@ -677,7 +677,7 @@
     },
     {
       "definition_hash": "d6b2bea7b99cf3a9ec7c27299d8dcc254db6c8acc97f40c8555e60cbfe277586",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 345,
       "source_kind": "code",
@@ -686,7 +686,7 @@
     },
     {
       "definition_hash": "b55b1d58e46f4cdac6a19d30cfba9c6c24b0303bf67973173436dced87f71a3a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 345,
       "source_kind": "code",
@@ -694,8 +694,8 @@
       "verb": "ensures"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 345,
       "source_kind": "code",
@@ -703,8 +703,8 @@
       "verb": "ensures"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 345,
       "source_kind": "code",
@@ -712,8 +712,8 @@
       "verb": "ensures"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/factory_log.py",
       "line": 345,
       "source_kind": "code",
@@ -722,7 +722,7 @@
     },
     {
       "definition_hash": "a127fd311b88a16f55f6c488dc911aa2f6a184afe7ee4a3aef14304479b71a4b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -730,8 +730,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -740,7 +740,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -749,7 +749,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -758,7 +758,7 @@
     },
     {
       "definition_hash": "3457e720ec2f69e7e992618cb38d86dd4e8b2df4da4637b0ce1957c843771c2a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -767,7 +767,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/hotspots.py",
       "line": 266,
       "source_kind": "code",
@@ -776,7 +776,7 @@
     },
     {
       "definition_hash": "a127fd311b88a16f55f6c488dc911aa2f6a184afe7ee4a3aef14304479b71a4b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/process.py",
       "line": 126,
       "source_kind": "code",
@@ -785,7 +785,7 @@
     },
     {
       "definition_hash": "3457e720ec2f69e7e992618cb38d86dd4e8b2df4da4637b0ce1957c843771c2a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/process.py",
       "line": 126,
       "source_kind": "code",
@@ -794,7 +794,7 @@
     },
     {
       "definition_hash": "3457e720ec2f69e7e992618cb38d86dd4e8b2df4da4637b0ce1957c843771c2a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality/process.py",
       "line": 142,
       "source_kind": "code",
@@ -803,7 +803,7 @@
     },
     {
       "definition_hash": "74f150e9bcb2d8b01645f04043f8b350a1f85f630e42c60b3fde412736fc9220",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality_slop_gate.py",
       "line": 259,
       "source_kind": "code",
@@ -811,8 +811,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality_slop_gate.py",
       "line": 259,
       "source_kind": "code",
@@ -821,7 +821,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality_slop_gate.py",
       "line": 259,
       "source_kind": "code",
@@ -829,8 +829,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/quality_slop_gate.py",
       "line": 259,
       "source_kind": "code",
@@ -839,7 +839,7 @@
     },
     {
       "definition_hash": "74f150e9bcb2d8b01645f04043f8b350a1f85f630e42c60b3fde412736fc9220",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ratchet.py",
       "line": 1138,
       "source_kind": "code",
@@ -847,8 +847,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ratchet.py",
       "line": 1138,
       "source_kind": "code",
@@ -857,7 +857,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ratchet.py",
       "line": 1138,
       "source_kind": "code",
@@ -865,8 +865,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/ratchet.py",
       "line": 1138,
       "source_kind": "code",
@@ -875,7 +875,7 @@
     },
     {
       "definition_hash": "74f150e9bcb2d8b01645f04043f8b350a1f85f630e42c60b3fde412736fc9220",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/saas_gate.py",
       "line": 365,
       "source_kind": "code",
@@ -883,8 +883,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/saas_gate.py",
       "line": 365,
       "source_kind": "code",
@@ -893,7 +893,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/saas_gate.py",
       "line": 365,
       "source_kind": "code",
@@ -901,8 +901,8 @@
       "verb": "guards"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "scripts/saas_gate.py",
       "line": 365,
       "source_kind": "code",
@@ -911,7 +911,7 @@
     },
     {
       "definition_hash": "5bb943b8c49c1c2078e2dc52cc9a30462061f3fbe05698db2644fede038fc267",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 89,
       "source_kind": "test",
@@ -920,7 +920,7 @@
     },
     {
       "definition_hash": "5bb943b8c49c1c2078e2dc52cc9a30462061f3fbe05698db2644fede038fc267",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 123,
       "source_kind": "test",
@@ -929,7 +929,7 @@
     },
     {
       "definition_hash": "fb9970bd0ad1235795b9c6097e07e81499964aedf438efaef848001006dbdc39",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 148,
       "source_kind": "test",
@@ -937,8 +937,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "677b04cc1c72485088670a9eb67dcc3a562fa7b1bf9d2374024723b04cb2a561",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "9200732451c51a5a8b5e2c9aeb730129b27fb9b3837888652cb5d5bcd5833108",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 313,
       "source_kind": "test",
@@ -947,7 +947,7 @@
     },
     {
       "definition_hash": "255c9a4896cdbdb212090367247119568e6d553e500bbf7b9b28890f7501b333",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 339,
       "source_kind": "test",
@@ -956,7 +956,7 @@
     },
     {
       "definition_hash": "aabc554cea4592ce3197e44c500e9e028efc9b95cd30cba4765dc371d35a951e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 339,
       "source_kind": "test",
@@ -965,7 +965,7 @@
     },
     {
       "definition_hash": "255c9a4896cdbdb212090367247119568e6d553e500bbf7b9b28890f7501b333",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 350,
       "source_kind": "test",
@@ -974,7 +974,7 @@
     },
     {
       "definition_hash": "aabc554cea4592ce3197e44c500e9e028efc9b95cd30cba4765dc371d35a951e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 350,
       "source_kind": "test",
@@ -983,7 +983,7 @@
     },
     {
       "definition_hash": "af43526da3c3b05035cd69ef8aecff3222174fe8ef78901beaf1d8aeffffa349",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 370,
       "source_kind": "test",
@@ -992,7 +992,7 @@
     },
     {
       "definition_hash": "255c9a4896cdbdb212090367247119568e6d553e500bbf7b9b28890f7501b333",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 370,
       "source_kind": "test",
@@ -1001,7 +1001,7 @@
     },
     {
       "definition_hash": "aabc554cea4592ce3197e44c500e9e028efc9b95cd30cba4765dc371d35a951e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 370,
       "source_kind": "test",
@@ -1010,7 +1010,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 386,
       "source_kind": "test",
@@ -1019,7 +1019,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 404,
       "source_kind": "test",
@@ -1028,7 +1028,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 445,
       "source_kind": "test",
@@ -1037,7 +1037,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 480,
       "source_kind": "test",
@@ -1046,7 +1046,7 @@
     },
     {
       "definition_hash": "2afa6cd583aa392702a347c5acea279cb6d5d8fac0569c34cb1a4847e3921a6e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 535,
       "source_kind": "test",
@@ -1055,7 +1055,7 @@
     },
     {
       "definition_hash": "1cc1c04b710b8e8592eaae869d3564099ba15670f63fe38879c3b08babee3930",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 549,
       "source_kind": "test",
@@ -1063,8 +1063,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "1409c684cb734c82810e15abdc2efe5ae4f65cce558ae717b705c00a40891f48",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "472dce61d827704c65887fa84a62bcdc71cfffdde9d0e692c870d015bd76313d",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 587,
       "source_kind": "test",
@@ -1072,8 +1072,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_architecture.py",
       "line": 599,
       "source_kind": "test",
@@ -1082,7 +1082,7 @@
     },
     {
       "definition_hash": "c767b287f1b86a94446bcb603c9a9fb87a969372baa285877787b412c37c132b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_check_gate_validation.py",
       "line": 886,
       "source_kind": "test",
@@ -1091,7 +1091,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 448,
       "source_kind": "test",
@@ -1099,8 +1099,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 448,
       "source_kind": "test",
@@ -1109,7 +1109,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 457,
       "source_kind": "test",
@@ -1117,8 +1117,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 457,
       "source_kind": "test",
@@ -1126,8 +1126,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "2bd656897b79ac926452f4a5cf40251551100b1399f2d54317760e3b3ce8e8c7",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "9b1eb0edb74d81b9bc505aac57b40767a0f4d68a3739bb6f1ff52a60c1e24add",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 474,
       "source_kind": "test",
@@ -1136,7 +1136,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 498,
       "source_kind": "test",
@@ -1145,7 +1145,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 513,
       "source_kind": "test",
@@ -1154,7 +1154,7 @@
     },
     {
       "definition_hash": "826a2d488351510d00726cdb4326966cd275646bb9fcdb9b97f068b14bb06d81",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 535,
       "source_kind": "test",
@@ -1163,7 +1163,7 @@
     },
     {
       "definition_hash": "463d8521be7e7fd4fc0732d925c97679bf1a7ed0ab6acdd42ab22e199f80d43a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 552,
       "source_kind": "test",
@@ -1171,8 +1171,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "ecfd85a635087610a4367180770d485b33e63ffe4c81a11461024d12a6feee4e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "a0fc8f4200583bbf5c4ccef5f438c8db4f660254023444db46db36bc0ad40057",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 552,
       "source_kind": "test",
@@ -1181,7 +1181,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 552,
       "source_kind": "test",
@@ -1190,7 +1190,7 @@
     },
     {
       "definition_hash": "463d8521be7e7fd4fc0732d925c97679bf1a7ed0ab6acdd42ab22e199f80d43a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 580,
       "source_kind": "test",
@@ -1199,7 +1199,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query.py",
       "line": 580,
       "source_kind": "test",
@@ -1208,7 +1208,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 108,
       "source_kind": "test",
@@ -1216,8 +1216,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4723bad2c1c61bbe474ae40d752a9ab1ee0c49bd4f0a9f3eafe9bbf6ff446090",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "e02072754a045e8732ccb471a5a81af7b50b3df45638fff50d2ab356333be540",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 108,
       "source_kind": "test",
@@ -1226,7 +1226,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 108,
       "source_kind": "test",
@@ -1234,8 +1234,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4723bad2c1c61bbe474ae40d752a9ab1ee0c49bd4f0a9f3eafe9bbf6ff446090",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "e02072754a045e8732ccb471a5a81af7b50b3df45638fff50d2ab356333be540",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 132,
       "source_kind": "test",
@@ -1243,8 +1243,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 132,
       "source_kind": "test",
@@ -1253,7 +1253,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 144,
       "source_kind": "test",
@@ -1262,7 +1262,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 144,
       "source_kind": "test",
@@ -1270,8 +1270,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4723bad2c1c61bbe474ae40d752a9ab1ee0c49bd4f0a9f3eafe9bbf6ff446090",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "e02072754a045e8732ccb471a5a81af7b50b3df45638fff50d2ab356333be540",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 185,
       "source_kind": "test",
@@ -1279,8 +1279,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "17363451b5a71d84cdbc4d53d5f6cacc8e64491efc729086f45032737a486df0",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "2938bc2a9fcda5faa9eed65c3964473b3e516fea8e6e298a59f099776e27b684",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_code_query_golden.py",
       "line": 185,
       "source_kind": "test",
@@ -1289,7 +1289,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 252,
       "source_kind": "test",
@@ -1297,8 +1297,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 548,
       "source_kind": "test",
@@ -1307,7 +1307,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 906,
       "source_kind": "test",
@@ -1316,7 +1316,7 @@
     },
     {
       "definition_hash": "d6b2bea7b99cf3a9ec7c27299d8dcc254db6c8acc97f40c8555e60cbfe277586",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 906,
       "source_kind": "test",
@@ -1325,7 +1325,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 918,
       "source_kind": "test",
@@ -1333,8 +1333,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 918,
       "source_kind": "test",
@@ -1342,8 +1342,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 927,
       "source_kind": "test",
@@ -1351,8 +1351,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 936,
       "source_kind": "test",
@@ -1361,7 +1361,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 947,
       "source_kind": "test",
@@ -1369,8 +1369,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 970,
       "source_kind": "test",
@@ -1379,7 +1379,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1013,
       "source_kind": "test",
@@ -1388,7 +1388,7 @@
     },
     {
       "definition_hash": "d6b2bea7b99cf3a9ec7c27299d8dcc254db6c8acc97f40c8555e60cbfe277586",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1013,
       "source_kind": "test",
@@ -1397,7 +1397,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1023,
       "source_kind": "test",
@@ -1405,8 +1405,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1023,
       "source_kind": "test",
@@ -1414,8 +1414,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1032,
       "source_kind": "test",
@@ -1423,8 +1423,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1040,
       "source_kind": "test",
@@ -1433,7 +1433,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1049,
       "source_kind": "test",
@@ -1442,7 +1442,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1089,
       "source_kind": "test",
@@ -1451,7 +1451,7 @@
     },
     {
       "definition_hash": "d6b2bea7b99cf3a9ec7c27299d8dcc254db6c8acc97f40c8555e60cbfe277586",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1089,
       "source_kind": "test",
@@ -1460,7 +1460,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1099,
       "source_kind": "test",
@@ -1468,8 +1468,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1099,
       "source_kind": "test",
@@ -1477,8 +1477,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1108,
       "source_kind": "test",
@@ -1486,8 +1486,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "010cecaff48457690d46a7bf6f18b7cce02f5986039a588d91fce233a88fbc23",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fc63ae6e194684b1b3651e6724725597c4db17fc754426a5c43aab2fb1e569f7",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1116,
       "source_kind": "test",
@@ -1496,7 +1496,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1132,
       "source_kind": "test",
@@ -1505,7 +1505,7 @@
     },
     {
       "definition_hash": "052593360edc7e4090c778bcad1fc7e0dbc20ed261d6059ec90a96d5669fccf9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1183,
       "source_kind": "test",
@@ -1513,8 +1513,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1195,
       "source_kind": "test",
@@ -1522,8 +1522,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1203,
       "source_kind": "test",
@@ -1532,7 +1532,7 @@
     },
     {
       "definition_hash": "d023df0a562b6452163baa2b1ed59bed768f34bbe7479ac1156f3199bcfa13e4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_consult_ai.py",
       "line": 1213,
       "source_kind": "test",
@@ -1541,7 +1541,7 @@
     },
     {
       "definition_hash": "b55b1d58e46f4cdac6a19d30cfba9c6c24b0303bf67973173436dced87f71a3a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 112,
       "source_kind": "test",
@@ -1549,8 +1549,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 112,
       "source_kind": "test",
@@ -1559,7 +1559,7 @@
     },
     {
       "definition_hash": "b55b1d58e46f4cdac6a19d30cfba9c6c24b0303bf67973173436dced87f71a3a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 122,
       "source_kind": "test",
@@ -1567,8 +1567,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 122,
       "source_kind": "test",
@@ -1576,8 +1576,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 132,
       "source_kind": "test",
@@ -1585,8 +1585,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 132,
       "source_kind": "test",
@@ -1595,7 +1595,7 @@
     },
     {
       "definition_hash": "d6b2bea7b99cf3a9ec7c27299d8dcc254db6c8acc97f40c8555e60cbfe277586",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 145,
       "source_kind": "test",
@@ -1603,8 +1603,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 159,
       "source_kind": "test",
@@ -1612,8 +1612,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 159,
       "source_kind": "test",
@@ -1621,8 +1621,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 173,
       "source_kind": "test",
@@ -1630,8 +1630,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 173,
       "source_kind": "test",
@@ -1639,8 +1639,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 189,
       "source_kind": "test",
@@ -1648,8 +1648,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 200,
       "source_kind": "test",
@@ -1657,8 +1657,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 200,
       "source_kind": "test",
@@ -1667,7 +1667,7 @@
     },
     {
       "definition_hash": "b55b1d58e46f4cdac6a19d30cfba9c6c24b0303bf67973173436dced87f71a3a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 211,
       "source_kind": "test",
@@ -1675,8 +1675,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 211,
       "source_kind": "test",
@@ -1684,8 +1684,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 224,
       "source_kind": "test",
@@ -1693,8 +1693,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 224,
       "source_kind": "test",
@@ -1702,8 +1702,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "36fa80db84f6fde5cfe613d735b08ef9365586f950a2d93eacd8fd3332473c53",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "409f4f654fae93f64cb1e91e37daa44db3c307be3ac36713320dd68adc1e4923",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 240,
       "source_kind": "test",
@@ -1711,8 +1711,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "e0eb206f55b59636c9864620a46ca49987f6d4a2a785124acac03502f328da5e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "862c30f5854ee78b7bdbe32523d378d5bffa3d46648c4fc6b7535430af5c4111",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 240,
       "source_kind": "test",
@@ -1721,7 +1721,7 @@
     },
     {
       "definition_hash": "b55b1d58e46f4cdac6a19d30cfba9c6c24b0303bf67973173436dced87f71a3a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 258,
       "source_kind": "test",
@@ -1729,8 +1729,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "d4e17b16d54ff70ba8928454b225666deddf13e9b47fbe6fbfaac0f4943945c9",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "241fa8ed9663a090928495d875f6bf5a516296619653cd23b32c825fe91002f2",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_factory_log.py",
       "line": 258,
       "source_kind": "test",
@@ -1739,7 +1739,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 67,
       "source_kind": "test",
@@ -1748,7 +1748,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 67,
       "source_kind": "test",
@@ -1757,7 +1757,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 89,
       "source_kind": "test",
@@ -1766,7 +1766,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 109,
       "source_kind": "test",
@@ -1775,7 +1775,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 130,
       "source_kind": "test",
@@ -1783,8 +1783,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "19fab6c8541622837566a8b13c1acea180221a560d7034687828c4cf0a648943",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "3b27381b22c4b512b2c0ed8b4562e47a1a1f06d87625d142925cf115e5b486ac",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 130,
       "source_kind": "test",
@@ -1793,7 +1793,7 @@
     },
     {
       "definition_hash": "7714e1acc6c363d534fc39154a212779c269f39d6c8c162e3fd7c4e0777ea00a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 156,
       "source_kind": "test",
@@ -1802,7 +1802,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 180,
       "source_kind": "test",
@@ -1811,7 +1811,7 @@
     },
     {
       "definition_hash": "49d7ee5959cdaa121465af47572bb27eccf6aeafe94c127f19dc4325cec2db70",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_exit_modes.py",
       "line": 180,
       "source_kind": "test",
@@ -1820,7 +1820,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_184.py",
       "line": 55,
       "source_kind": "test",
@@ -1829,7 +1829,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 397,
       "source_kind": "test",
@@ -1838,7 +1838,7 @@
     },
     {
       "definition_hash": "74f150e9bcb2d8b01645f04043f8b350a1f85f630e42c60b3fde412736fc9220",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 407,
       "source_kind": "test",
@@ -1847,7 +1847,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 407,
       "source_kind": "test",
@@ -1855,8 +1855,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "19fab6c8541622837566a8b13c1acea180221a560d7034687828c4cf0a648943",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "3b27381b22c4b512b2c0ed8b4562e47a1a1f06d87625d142925cf115e5b486ac",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 417,
       "source_kind": "test",
@@ -1864,8 +1864,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "19fab6c8541622837566a8b13c1acea180221a560d7034687828c4cf0a648943",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "3b27381b22c4b512b2c0ed8b4562e47a1a1f06d87625d142925cf115e5b486ac",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 436,
       "source_kind": "test",
@@ -1874,7 +1874,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 711,
       "source_kind": "test",
@@ -1883,7 +1883,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 732,
       "source_kind": "test",
@@ -1892,7 +1892,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 757,
       "source_kind": "test",
@@ -1901,7 +1901,7 @@
     },
     {
       "definition_hash": "4866d85ff18edd1f8d69625726524a9f84b39d4d9f5444b56ddc3d3ab785fb0e",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 797,
       "source_kind": "test",
@@ -1909,8 +1909,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "a6853ca1f03ce44ed888fdabd6f92662db122540964239a1182aed12d5903ae5",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "6f6e88301d607c35e31b1f1fed2722454b1aca7884f0c4540de34d77060bbf57",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 884,
       "source_kind": "test",
@@ -1918,8 +1918,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "62692a83df9e0fce3aaef6874cab7a9a15ca31beea7828a810f49b5ff251b6f8",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "61b3e27d9db390c9e3add46c2a80f3f41a81909cf55a1933577cbcde3b6f6002",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_gate_validation_retroactive.py",
       "line": 884,
       "source_kind": "test",
@@ -1928,7 +1928,7 @@
     },
     {
       "definition_hash": "a127fd311b88a16f55f6c488dc911aa2f6a184afe7ee4a3aef14304479b71a4b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 109,
       "source_kind": "test",
@@ -1937,7 +1937,7 @@
     },
     {
       "definition_hash": "3457e720ec2f69e7e992618cb38d86dd4e8b2df4da4637b0ce1957c843771c2a",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 109,
       "source_kind": "test",
@@ -1945,8 +1945,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 142,
       "source_kind": "test",
@@ -1954,8 +1954,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 149,
       "source_kind": "test",
@@ -1964,7 +1964,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 159,
       "source_kind": "test",
@@ -1973,7 +1973,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 159,
       "source_kind": "test",
@@ -1982,7 +1982,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 159,
       "source_kind": "test",
@@ -1991,7 +1991,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 173,
       "source_kind": "test",
@@ -2000,7 +2000,7 @@
     },
     {
       "definition_hash": "a127fd311b88a16f55f6c488dc911aa2f6a184afe7ee4a3aef14304479b71a4b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 185,
       "source_kind": "test",
@@ -2009,7 +2009,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 185,
       "source_kind": "test",
@@ -2018,7 +2018,7 @@
     },
     {
       "definition_hash": "a127fd311b88a16f55f6c488dc911aa2f6a184afe7ee4a3aef14304479b71a4b",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 198,
       "source_kind": "test",
@@ -2026,8 +2026,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 240,
       "source_kind": "test",
@@ -2035,8 +2035,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 266,
       "source_kind": "test",
@@ -2045,7 +2045,7 @@
     },
     {
       "definition_hash": "831b1ff5c35d2e254b43081415afc7cc22e4c977d4901f2e58ce7fe6673a84c4",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 279,
       "source_kind": "test",
@@ -2054,7 +2054,7 @@
     },
     {
       "definition_hash": "dca24909c612d3ac3a2ef938725f5411c10db34e9bba8916d52f4a0605803be3",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 279,
       "source_kind": "test",
@@ -2062,8 +2062,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 295,
       "source_kind": "test",
@@ -2071,8 +2071,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 322,
       "source_kind": "test",
@@ -2080,8 +2080,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4897f37675ace38306a02da1762ac4fa6826821e83c96370d519b7e177588130",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "56c8443f5c57efa467c8e4ba8ef3b3e44a8c39230fc51e80cdfed7320b7a7537",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 347,
       "source_kind": "test",
@@ -2089,8 +2089,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "4723bad2c1c61bbe474ae40d752a9ab1ee0c49bd4f0a9f3eafe9bbf6ff446090",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "e02072754a045e8732ccb471a5a81af7b50b3df45638fff50d2ab356333be540",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 383,
       "source_kind": "test",
@@ -2099,7 +2099,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 405,
       "source_kind": "test",
@@ -2108,7 +2108,7 @@
     },
     {
       "definition_hash": "27a09837c032194bb7bb5ca9b9128ca255ef9965049482a4a6b07096baeb8296",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_hotspots.py",
       "line": 423,
       "source_kind": "test",
@@ -2117,7 +2117,7 @@
     },
     {
       "definition_hash": "a1bf09d4103d190075de6155d3344e64288e0ae3a2e2530cc483ab66ffe65547",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 113,
       "source_kind": "test",
@@ -2126,7 +2126,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 113,
       "source_kind": "test",
@@ -2135,7 +2135,7 @@
     },
     {
       "definition_hash": "a1bf09d4103d190075de6155d3344e64288e0ae3a2e2530cc483ab66ffe65547",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 130,
       "source_kind": "test",
@@ -2144,7 +2144,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 130,
       "source_kind": "test",
@@ -2153,7 +2153,7 @@
     },
     {
       "definition_hash": "a1bf09d4103d190075de6155d3344e64288e0ae3a2e2530cc483ab66ffe65547",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 169,
       "source_kind": "test",
@@ -2161,8 +2161,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "a026b69d2d68196bbfee09b5a50251f3624ce1a59e093da38cea242ac2b42272",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "05963a6888cbec36362d4fc86531797517b6995468d19980b1e0ebaf6860cced",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 169,
       "source_kind": "test",
@@ -2170,8 +2170,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "a026b69d2d68196bbfee09b5a50251f3624ce1a59e093da38cea242ac2b42272",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "05963a6888cbec36362d4fc86531797517b6995468d19980b1e0ebaf6860cced",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 222,
       "source_kind": "test",
@@ -2180,7 +2180,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 239,
       "source_kind": "test",
@@ -2188,8 +2188,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 239,
       "source_kind": "test",
@@ -2198,7 +2198,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 250,
       "source_kind": "test",
@@ -2206,8 +2206,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 250,
       "source_kind": "test",
@@ -2216,7 +2216,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 259,
       "source_kind": "test",
@@ -2224,8 +2224,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 259,
       "source_kind": "test",
@@ -2234,7 +2234,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 268,
       "source_kind": "test",
@@ -2242,8 +2242,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 268,
       "source_kind": "test",
@@ -2252,7 +2252,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 278,
       "source_kind": "test",
@@ -2261,7 +2261,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 292,
       "source_kind": "test",
@@ -2270,7 +2270,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 300,
       "source_kind": "test",
@@ -2279,7 +2279,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 319,
       "source_kind": "test",
@@ -2287,8 +2287,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 319,
       "source_kind": "test",
@@ -2297,7 +2297,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 356,
       "source_kind": "test",
@@ -2305,8 +2305,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 356,
       "source_kind": "test",
@@ -2315,7 +2315,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 390,
       "source_kind": "test",
@@ -2323,8 +2323,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 390,
       "source_kind": "test",
@@ -2333,7 +2333,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 407,
       "source_kind": "test",
@@ -2342,7 +2342,7 @@
     },
     {
       "definition_hash": "3b13a7c24998a98221448adbf6b3b096b068c870129256997e82816cad30e52c",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 429,
       "source_kind": "test",
@@ -2350,8 +2350,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "1093f62d4e3d2b0cd15b8d0d5c6176411f5acbfb4dc9041b16849d1dc3fa1112",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "95826fd5ca64ac675cb96402be234676905458aaeb782f42df1806c9f9ea206b",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 429,
       "source_kind": "test",
@@ -2360,7 +2360,7 @@
     },
     {
       "definition_hash": "d7820bf841292720ce23e501f7a30259ffe7984ada3285a8e7cddb6cf44f194d",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 438,
       "source_kind": "test",
@@ -2368,8 +2368,8 @@
       "verb": "verifies"
     },
     {
-      "definition_hash": "b398488adc29110ab68df98ff9eb7d3a8924d56c46afedc5f2eff784d9342f50",
-      "definition_hash_version": "6468c9b92e3eb186f9ec4546a8653f625644b793406ccd6b2bb5bd4af1f91176",
+      "definition_hash": "fb91416e0d4036cd48fa40c78365bdee34e1fdaa5d85619206e6b187fc2bffa6",
+      "definition_hash_version": "161dc5a9720623bd83149bbb3c26738a38677d24bd8e49c2e44d10d620ee8b5f",
       "file": "tests/test_review_pipeline.py",
       "line": 438,
       "source_kind": "test",

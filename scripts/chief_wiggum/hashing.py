@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from chief_wiggum.trace_ids import ID_RE, canonical_id, near_miss_ids
@@ -119,6 +120,46 @@ def scanner_version(*module_paths: str | Path) -> str:
     return stable_hash(*texts)
 
 
+_MD_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+|$)")
+_MD_ITEM_RE = re.compile(r"^( *)(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
+_MD_FENCE_RE = re.compile(r"^ *(?P<fence>`{3,}|~{3,})")
+
+
+def _markdown_definition_end(lines: list[str], start: int, limit: int) -> int:
+    """Find the declaring item's end, bounded by any following declaration.
+
+    Heading sections include subsections; list items include nested items and
+    indented paragraphs (plus Markdown's lazy paragraph continuations). A bold
+    declaration outside either is a paragraph. Fence contents cannot introduce
+    structural boundaries.
+    """
+    heading = _MD_HEADING_RE.match(lines[start])
+    item = _MD_ITEM_RE.match(lines[start])
+    content_indent = item.end() if item else 0
+    fence: str | None = None
+    after_blank = False
+    for end in range(start + 1, limit):
+        line = lines[end]
+        next_heading = _MD_HEADING_RE.match(line)
+        next_item = _MD_ITEM_RE.match(line)
+        indent = len(line) - len(line.lstrip(" "))
+        if fence:
+            if re.fullmatch(r" *" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", line):
+                fence = None
+            continue
+        if heading:
+            if next_heading and len(next_heading[1]) <= len(heading[1]):
+                return end
+        elif item:
+            if line.strip() and indent < content_indent:
+                if after_blank or next_heading or next_item:
+                    return end
+        elif not line.strip() or next_heading or next_item:
+            return end
+        if match := _MD_FENCE_RE.match(line):
+            fence = match["fence"]
+        after_blank = not line.strip()
+    return limit
 def definition_hash_version() -> str:
     """Fingerprint the definition-hashing pipeline, independently of gates.
 
@@ -130,12 +171,17 @@ def definition_hash_version() -> str:
     return scanner_version(here / "hashing.py", here / "trace_ids.py", here / "epic_model.py")
 
 
-def hash_markdown_defs(text: str) -> dict[str, list[str]]:
+def hash_markdown_defs(text: str, *, legacy_boundaries: bool = False) -> dict[str, list[str]]:
     """Map each stable ID declared in markdown ``text`` to the hash of its block.
 
-    A block runs from the declaring line to the next line that declares another
-    ID (or EOF), whitespace-normalized — so reformatting doesn't read as
-    weakening, but any wording change to the REQUIRES/ENSURES does.
+    A block ends with its own list item, paragraph, or heading section, capped
+    at the next declaration or EOF. Its extent does not depend on a neighbour's
+    ID remaining in declaration position. Trailing per-line whitespace and
+    surrounding blank lines are normalized; wording changes to its own
+    REQUIRES/ENSURES still change the hash.
+
+    ``legacy_boundaries`` reproduces the pre-item-boundary digests solely to
+    verify unchanged input during the explicit stored-hash migration.
 
     Keys are in **canonical form** (``canonical_id``: uppercase kind, lowercase
     slug) so they join cleanly against the traceability scanner's canonicalized
@@ -153,6 +199,8 @@ def hash_markdown_defs(text: str) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for idx, (start, cid) in enumerate(decls):
         end = decls[idx + 1][0] if idx + 1 < len(decls) else len(lines)
+        if not legacy_boundaries:
+            end = _markdown_definition_end(lines, start, end)
         block = "\n".join(ln.rstrip() for ln in lines[start:end]).strip()
         out.setdefault(canonical_id(cid), []).append(stable_hash(block))
     return out
@@ -176,7 +224,7 @@ def walk_json_ids(node, out: dict[str, list[str]]) -> None:
             walk_json_ids(v, out)
 
 
-def hash_epic_definitions(root: str | Path) -> dict[str, str]:
+def hash_epic_definitions(root: str | Path, *, legacy_boundaries: bool = False) -> dict[str, str]:
     """Map stable ID -> definition hash across every ``.md``/``.json`` file under
     ``root`` (an epic docs root, or a single epic directory).
 
@@ -192,7 +240,9 @@ def hash_epic_definitions(root: str | Path) -> dict[str, str]:
         for f in sorted(root.rglob("*.md")):
             if is_justification_path(root, f):
                 continue
-            for cid, hashes in hash_markdown_defs(f.read_text(errors="replace")).items():
+            for cid, hashes in hash_markdown_defs(
+                f.read_text(errors="replace"), legacy_boundaries=legacy_boundaries
+            ).items():
                 collected.setdefault(cid, []).extend(hashes)
         for f in sorted(root.rglob("*.json")):
             if is_justification_path(root, f):

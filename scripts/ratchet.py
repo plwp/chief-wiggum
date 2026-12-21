@@ -2187,6 +2187,85 @@ def _replace_if_unchanged(tmp: Path, journal: Path, source_bytes: bytes) -> None
     os.replace(tmp, journal)
 
 
+def cmd_migrate_definition_hashes(args) -> int:
+    """Migrate verified pre-item-boundary digests without blessing text edits.
+
+    Compare stored values against BOTH algorithms on the same current docs.
+    Anything matching neither refuses the entire migration before any write.
+    Historical journal records stay intact; only a chained amendment is added.
+    """
+    from chief_wiggum.hashing import definition_hash_version, hash_epic_definitions
+
+    cfg = load_config(repo_root(args.repo))
+    records = load_journal(cfg)
+    highwater = derive_highwater(records)
+    root = cfg.repo / cfg.epic_docs
+    current = hash_epic_definitions(root)
+    legacy = hash_epic_definitions(root, legacy_boundaries=True)
+    conflicts = []
+
+    def replacements(hashes, source):
+        updates = {}
+        for raw_id, stored in hashes.items():
+            cid = canonical_id(raw_id)
+            if cid in current and stored == current[cid]:
+                continue
+            if cid in current and stored == legacy.get(cid):
+                updates[raw_id] = current[cid]
+            else:
+                conflicts.append({"source": source, "id": cid})
+        return updates
+
+    amended = replacements(highwater["contract_hashes"], "journal")
+    scorecard = json.loads(cfg.scorecard.read_text()) if cfg.scorecard.is_file() else None
+    score_updates = replacements(scorecard.get("contract_hashes", {}), "scorecard") if scorecard else {}
+    links_path = cfg.state_dir / Path(SIDECAR_RELPATH).name
+    # Do not turn a corrupt sidecar into an empty, apparently migrated file.
+    sidecar = json.loads(links_path.read_text()) if links_path.is_file() else None
+    version = definition_hash_version()
+    link_updates = []
+    for rec in sidecar.get("links", []) if sidecar else []:
+        cid = rec.get("target")
+        if cid not in current:
+            continue  # a shared sidecar can contain other epics
+        replacements({cid: rec.get("definition_hash")}, "trace-links")
+        if rec.get("definition_hash") != current[cid] or rec.get("definition_hash_version") != version:
+            link_updates.append(rec)
+    print(json.dumps({
+        "apply": args.apply, "amended": sorted(amended),
+        "scorecard": sorted(score_updates), "links": len(link_updates),
+        "conflicts": conflicts,
+    }, indent=2))
+    if conflicts:
+        return 1
+    if not args.apply:
+        return 0
+    if amended:
+        body = {
+            "record_id": f"rec-{len(records) + 1:05d}", "event": "ticket",
+            "ref": "chief-wiggum#467", "gate_result": "pass", "merged": False,
+            "scorecard": {}, "amended": amended, "retired": [],
+            "ratchet_status": "held",
+            "notes": "Markdown item-boundary hash migration: each old digest verified "
+                     "against unchanged current definitions; no tests run or source links revalidated.",
+        }
+        prev = records[-1]["record_hash"] if records else "genesis"
+        body["record_hash"] = stable_hash(prev, json.dumps(body, sort_keys=True))
+        append_journal_line(cfg.journal, body)
+    derived = derive_highwater(load_journal(cfg))
+    if not cfg.highwater.is_file() or json.loads(cfg.highwater.read_text()) != derived:
+        _write_json(cfg.highwater, derived)
+    if score_updates:
+        scorecard["contract_hashes"].update(score_updates)
+        _write_json(cfg.scorecard, scorecard)
+    if link_updates:
+        for rec in link_updates:
+            rec["definition_hash"] = current[rec["target"]]
+            rec["definition_hash_version"] = version
+        _write_json(links_path, sidecar)
+    return 0
+
+
 def cmd_rebase(args) -> int:
     """Fold the whole journal into one baseline record.
 
@@ -2800,6 +2879,11 @@ def main() -> int:
                          "--retire-case-owner (not the 'unassigned' default); rejects "
                          "--retire-case-expiry/--retire-case-expiry-days as a usage error")
 
+    sp = sub.add_parser("migrate-definition-hashes",
+                        help="verify and migrate pre-item-boundary definition hashes (preview by default)")
+    common(sp)
+    sp.add_argument("--apply", action="store_true", help="persist verified migration; otherwise preview only")
+
     sp = sub.add_parser(
         "rebase",
         help="fold the whole journal into one baseline record; `check` is unchanged — "
@@ -2838,6 +2922,7 @@ def main() -> int:
         "regressed": cmd_regressed, "record": cmd_record, "recent": cmd_recent,
         "highwater": cmd_highwater, "rebase": cmd_rebase, "protected": cmd_protected, "pathset": cmd_pathset,
         "self-test": cmd_self_test,
+        "migrate-definition-hashes": cmd_migrate_definition_hashes,
     }
     try:
         return dispatch[args.cmd](args)

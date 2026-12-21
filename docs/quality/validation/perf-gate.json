@@ -1,7 +1,7 @@
 {
   "gate": "perf-gate",
   "protocol_version": "1",
-  "scanner_version": "8e6fb919904f86e543d57ae2e511fc569a38766a392957c9df23458853ac0bd5",
+  "scanner_version": "eb514bf92260bb074e599379b0c15a06b262fda130641158125ff62e0d541f9a",
   "telemetry_dependent": false,
   "concurrency_applicable": false,
   "concurrency_note": "The static rules read source; the walk times sequential requests, first load then warm. Concurrent sweeps are the product's concern (one per site) and were not exercised.",
@@ -29,7 +29,8 @@
       "evidence": [
         "server/store_firestore.go:13"
       ],
-      "passed": true
+      "passed": true,
+      "sha": "sha256:2c09fcbc65b5e517ce731a754f6700e258376e406c5bafd849d354ab3f0e4c2c"
     },
     {
       "seed_id": "perf-434-unbounded-list",
@@ -40,7 +41,8 @@
       "evidence": [
         "server/store_firestore.go:20"
       ],
-      "passed": true
+      "passed": true,
+      "sha": "sha256:2c09fcbc65b5e517ce731a754f6700e258376e406c5bafd849d354ab3f0e4c2c"
     },
     {
       "seed_id": "perf-434-read-in-loop",
@@ -51,7 +53,8 @@
       "evidence": [
         "server/handlers.go:46"
       ],
-      "passed": true
+      "passed": true,
+      "sha": "sha256:2c09fcbc65b5e517ce731a754f6700e258376e406c5bafd849d354ab3f0e4c2c"
     },
     {
       "seed_id": "perf-build-output-not-walked",
@@ -59,7 +62,8 @@
       "repo": "tests/fixtures/perf_gate/inline_sweep",
       "expected": "no-fire",
       "result": "not-fired",
-      "passed": true
+      "passed": true,
+      "sha": "sha256:2c09fcbc65b5e517ce731a754f6700e258376e406c5bafd849d354ab3f0e4c2c"
     },
     {
       "seed_id": "perf-434-fixed-clean",
@@ -69,7 +73,8 @@
       "result": "not-fired",
       "evidence": [],
       "passed": true,
-      "note": "the #434 fix's shape (unjoined background goroutine, windowed and batched reads): must not fire"
+      "note": "the #434 fix's shape (unjoined background goroutine, windowed and batched reads): must not fire",
+      "sha": "sha256:b4d058946d78509411583357eb8efafe1477a248b5b0740691a8308e7ed8cdba"
     },
     {
       "seed_id": "perf-527-nested-conditional-return",
@@ -188,66 +193,12 @@
         "price"
       ],
       "passed": true
-    },
-    {
-      "seed_id": "perf-real-434-reverted-static",
-      "seed_class": "direct",
-      "repo": "private product repo (staff booking service), main 674031f with the #434 fix (272a900) reverted on a local scratch branch, never pushed",
-      "expected": "fire",
-      "result": "fired",
-      "passed": true,
-      "evidence": [
-        "read-in-loop ledger_store.go:223",
-        "read-in-loop ledger_store.go:234",
-        "read-in-loop mail_outbox.go:349",
-        "read-in-loop mail_outbox.go:360",
-        "read-in-loop staff_autoconfirm.go:127",
-        "read-in-loop staff_autoconfirm.go:141",
-        "read-in-loop staff_autoconfirm.go:145",
-        "read-in-loop staff_autoconfirm.go:146",
-        "read-in-loop staff_autoconfirm.go:154",
-        "read-in-loop staff_autoconfirm.go:162",
-        "write-on-read fee_hold.go:336",
-        "write-on-read fee_hold_store.go:129",
-        "write-on-read fee_hold_store.go:43",
-        "write-on-read ledger_store.go:184",
-        "write-on-read ledger_store.go:193",
-        "write-on-read mail_outbox.go:328",
-        "write-on-read staff_checkin_store.go:230",
-        "write-on-read staff_tasks.go:271"
-      ],
-      "note": "18 findings beyond main's, every one reached from the bookings GET handler through the inline sweep (applyAutoActions)"
-    },
-    {
-      "seed_id": "perf-real-434-reverted-walk",
-      "seed_class": "direct",
-      "repo": "same scratch branch, served locally against the Firestore emulator",
-      "expected": "fire",
-      "result": "fired",
-      "passed": true,
-      "evidence": [
-        "GET /api/staff/{site}/bookings cold 20021 ms, warm 7984 ms, budget 2000 ms (default)"
-      ]
-    },
-    {
-      "seed_id": "perf-real-529-main-precision",
-      "seed_class": "false-positive",
-      "repo": "private product repo (staff booking service), main at the 7 Nov 2026 release check",
-      "expected": "no-fire",
-      "result": "not-fired",
-      "passed": true,
-      "evidence": [
-        "18 findings before, 12 after (static scan of main)",
-        "dropped, 5 read-in-loop: GetAll in 3 slice-drain chunk loops, Documents in 2 range-over-queries loops",
-        "dropped, 1 unbounded-list: Documents on the range variable of the ledger queries loop",
-        "all 12 remaining were already in the 18; none is new"
-      ],
-      "note": "The stayIncome hit stays until the product repo marks quoteStaffStay `// cw-perf: cached`; pre_arrival stays until the product repo marks its line `// cw-perf: ok`. Both are that repo's call."
     }
   ],
   "clean_corpus_runs": [
     {
       "repo": "tests/fixtures/perf_gate/background_sweep",
+      "sha": "sha256:b4d058946d78509411583357eb8efafe1477a248b5b0740691a8308e7ed8cdba",
       "findings": 0,
       "coverage": {
         "go_files": 3,
@@ -475,6 +426,7 @@
     "review_fixes": "PR #527 cross-family review: 5 fail-open bugs fixed. Rescan vs 9d6fa72: main 10 -> 17 (7 read-in-loop that the global same-name suppression hid; none removed), fix reverted 26 -> 35 (the same 7, plus 2 sweep-path task writes). The walk was re-run with both statuses kept: 200/200 on both variants."
   },
   "status": "report-only",
-  "validated_at": "2026-11-07T00:00:00Z",
-  "validated_by": "chief-wiggum#524 (worker-524); re-authored for the PR #527 review fixes, whose six repros are planted trials (perf-527-*), each confirmed to fail open on 9d6fa72 and fire now. Report-only: no ratchet-journal entry, so check_gate_validation does not grant it --gate."
+  "validated_at": "2026-12-19T12:02:10.189524+00:00",
+  "validated_by": "chief-wiggum#524 (worker-524); re-authored for the PR #527 review fixes, whose six repros are planted trials (perf-527-*), each confirmed to fail open on 9d6fa72 and fire now. Report-only: no ratchet-journal entry, so check_gate_validation does not grant it --gate.",
+  "historical_evidence_note": "real_repo_runs contains historical observations, not executions against the current scanner version. Current validation replays the public fixture and in-memory self-test trials only; the gate remains report-only."
 }

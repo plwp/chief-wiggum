@@ -532,12 +532,12 @@ def _epic_slug_from_artifact_paths(paths: Iterable[str]) -> str | None:
 
 def slice_markdown_by_ids(text: str, ids: set[str]) -> str:
     """Return only the stable-ID declaration blocks in ``text`` whose
-    canonical ID is in ``ids`` (chief-wiggum#332) — the SAME block-boundary
-    rule ``chief_wiggum.hashing.hash_markdown_defs`` uses (a block runs from
-    its declaring line to the next declaration or EOF), so slicing agrees
-    with what the ratchet/traceability scanners already consider "one
-    block". Returns ``""`` when ``ids`` is empty or nothing matches — the
-    caller falls back to the whole file text in that case, never a silently
+    canonical ID is in ``ids`` (chief-wiggum#332). Review slices run from the
+    declaring line to the next declaration or EOF, retaining surrounding
+    prose for context. Contract hashes instead stop at the declaring item's
+    structural Markdown boundary. Returns ``""`` when ``ids`` is empty or
+    nothing matches — the caller falls back to the whole file text in that
+    case, never a silently
     empty review section. ``ids`` is canonicalized here too — a caller may
     pass any casing (matching ``canonical_id``'s own case-insensitive
     contract), not just the already-canonical form."""
