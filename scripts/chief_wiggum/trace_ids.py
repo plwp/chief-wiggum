@@ -30,7 +30,7 @@ import re
 # artifacts (the ledger never lives under docs/epics/, so no scanner built
 # from ID_KINDS ever walks it). `tests/test_trace_ids.py` pins the
 # disjointness so the two cannot silently re-converge.
-ID_KINDS = ("BR", "CTR", "INV", "ARC", "EDG", "SLO", "BUD", "ASM", "PRC", "MIG")
+ID_KINDS = ("BR", "CTR", "INV", "ARC", "EDG", "SLO", "BUD", "ASM", "PRC", "MIG", "REQ")
 
 # Trace verbs: the original four plus the two SysML-derived structural verbs —
 # allocate (component -> repo/deployable) and derive (child budget/requirement
@@ -43,7 +43,10 @@ _KINDS = "|".join(ID_KINDS)
 # An ID ends at the 3-digit suffix and must not run into more id chars
 # (so CTR-order-001oops is NOT a valid CTR-order-001). The slug segment is
 # case-insensitive; consumers canonicalise at ingestion.
-ID_BODY = rf"(?:{_KINDS})-[A-Za-z0-9][A-Za-z0-9-]*-[0-9]{{3}}"
+_EPIC_KINDS = "|".join(k for k in ID_KINDS if k != "REQ")
+# Customer records already issue REQ-<number>; do not renumber their words
+# into the epic layer's KIND-slug-NNN namespace.
+ID_BODY = rf"(?:(?:{_EPIC_KINDS})-[A-Za-z0-9][A-Za-z0-9-]*-[0-9]{{3}}|REQ-[0-9]+)"
 ID_RE = re.compile(rf"\b{ID_BODY}(?![A-Za-z0-9-])")
 
 # Where a defined ID is *declared*: a markdown heading `### CTR-...`, a bold
@@ -134,6 +137,8 @@ def kind_id_re(kind: str) -> re.Pattern[str]:
     """
     if kind not in ID_KINDS:
         raise ValueError(f"not a stable-ID kind: {kind!r} (want one of {ID_KINDS})")
+    if kind == "REQ":
+        return re.compile(r"^REQ-[0-9]+$")
     return re.compile(rf"^{kind}-[A-Za-z0-9][A-Za-z0-9-]*-[0-9]{{3}}$")
 
 

@@ -5,6 +5,19 @@
     "BR-order-001": "BR",
     "INV-order-003": "INV"
   },
+  "customer_trace": {
+    "outcome": "inapplicable",
+    "untested_requirements": [],
+    "superseded_tests": [],
+    "assertion_reviews": [],
+    "unprovenanced_guards": [],
+    "errors": [],
+    "measured": {
+      "requirements": 0,
+      "test_citations": 0,
+      "source_files": 0
+    }
+  },
   "assumptions": [],
   "assumption_errors": [],
   "unprovenanced_claims": [

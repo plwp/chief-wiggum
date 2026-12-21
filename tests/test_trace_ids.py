@@ -36,9 +36,14 @@ def test_scanners_share_the_same_regex_objects():
 
 
 def test_schema_id_pattern_kinds_match_trace_ids():
-    m = re.match(r"\^\((?P<kinds>[A-Z|]+)\)-", SCHEMA["id_pattern"])
-    assert m, "tim-schema id_pattern must start with the kind alternation"
-    assert tuple(m.group("kinds").split("|")) == trace_ids.ID_KINDS
+    # Compare the accepted language, not the regex's internal shape. Customer
+    # REQ numbers deliberately differ from the epic layer's slug-NNN IDs.
+    for kind in trace_ids.ID_KINDS:
+        valid = f"{kind}-50" if kind == "REQ" else f"{kind}-order-001"
+        invalid = f"{kind}-order-001" if kind == "REQ" else f"{kind}-50"
+        assert re.fullmatch(SCHEMA["id_pattern"], valid), valid
+        assert not re.fullmatch(SCHEMA["id_pattern"], invalid), invalid
+    assert not re.fullmatch(SCHEMA["id_pattern"], "OTHER-order-001")
 
 
 def test_schema_node_types_cover_all_id_kinds_and_artifact_kinds():
