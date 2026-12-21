@@ -74,3 +74,10 @@ Report-only per `docs/gate-rollout.md`. No `--gate` until a passing `docs/qualit
 - **instrumentation-deleted** — `called_tools` removed from the results emitter while the evals still pass
 - **sampling gaps** — a skipped eval reported as a pass
 - **config indirection** — the system instruction removed, which is the original bug and must produce `tool_not_called`
+
+Validation for chief-wiggum#437 is recorded in
+[gate-validation.md](gate-validation.md#declaration-gate-dispositions).
+The optional declaration omission is an executed boundary trial, not a waived
+seed. This gate remains **report-only** because the unsupported-shape
+`instrument-broken` trial fails; a real shipped-product precision run also
+remains outstanding. The checked-in record preserves that failure.

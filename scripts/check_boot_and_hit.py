@@ -90,6 +90,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from chief_wiggum.hashing import scanner_version  # noqa: E402
+
 EXIT_OK = 0
 EXIT_FINDINGS = 1
 EXIT_USAGE = 2
@@ -464,6 +466,15 @@ def _parse_params(raw: list[str] | None) -> dict[str, str]:
     return params
 
 
+def _scanner_version() -> str:
+    """Fingerprint this scanner and its verdict dependencies for validation."""
+    here = Path(__file__).resolve()
+    cw = here.parent / "chief_wiggum"
+    return scanner_version(
+        here, cw / "hashing.py", cw / "trace_ids.py", cw / "trace_links.py",
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="The assembled service must start and serve its declared routes (chief-wiggum#352)"
@@ -478,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--format", choices=["text", "json"], default="text")
     parser.add_argument("--gate", action="store_true",
                         help="Block (exit 1) on findings. Report-only without it.")
+    parser.add_argument("--scanner-version", action="version", version=_scanner_version(),
+                        help="Print the scanner fingerprint without scanning inputs")
     args = parser.parse_args(argv)
 
     targets = [Path(t) for t in args.targets]

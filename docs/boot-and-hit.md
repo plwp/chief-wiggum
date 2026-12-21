@@ -85,3 +85,10 @@ Report-only per `docs/gate-rollout.md`. No workflow passes `--gate` until a pass
 - **config indirection** — a route registered only under a build tag or env flag
 - **sampling gaps** — a sweep that probed only `/health` and reported clean
 - **concurrency** — a service that answers during warmup and 503s under load
+
+Validation for chief-wiggum#437 is recorded in
+[gate-validation.md](gate-validation.md#declaration-gate-dispositions).
+The optional declaration omission is an executed boundary trial, not a waived
+seed. This gate remains **report-only** because the unsupported-shape
+`instrument-broken` trial fails; a real shipped-product precision run also
+remains outstanding. The checked-in record preserves that failure.

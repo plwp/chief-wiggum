@@ -1,0 +1,10 @@
+{
+  "captured_at": "2026-12-20T00:00:00Z",
+  "source": "synthetic validation fixture; no live interaction",
+  "response": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  }
+}

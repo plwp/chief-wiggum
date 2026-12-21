@@ -1,0 +1,109 @@
+{
+  "gate": "check_interface_provenance",
+  "protocol_version": "1",
+  "scanner_version": "384f2bb7c67aa9eb7acbe433f8c8040099790badf2b51b172cc5993e4fa7d2ef",
+  "telemetry_dependent": false,
+  "concurrency_applicable": false,
+  "concurrency_note": "Static artifact ingestion has no concurrently executing subject; emitted eval results are read as a fixed snapshot.",
+  "authority_boundary": {
+    "proves": "Declared external operations cite an operation-level observed_fact/api_doc or an unresolved marker.",
+    "artifact": "Public synthetic contract/source/capture/eval corpus; boot-and-hit additionally uses a real loopback HTTP server. Failed validation grants no blocking authority.",
+    "assumptions": [
+      "Only operations explicitly marked external=true are checked; omission yields inapplicable, not proof of complete external declarations.",
+      "Entity-level sources cannot vouch for operation-level interfaces; citations are not fetched or verified for truth.",
+      "A contracts artifact with an unsupported entities shape currently becomes inapplicable: the instrument-broken trial fails.",
+      "The evasion-omission no-fire trial was executed and certifies only the declared applicability boundary under docs/gate-validation.md; it does not waive the mandatory seed.",
+      "Report-only: a required instrument-broken trial fails; no promotion. Synthetic clean coverage also does not establish precision on a real shipped applicable product."
+    ]
+  },
+  "seeded_defect_trials": [
+    {
+      "seed_id": "direct",
+      "seed_class": "direct",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Remove the external operation's verified source. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "declaration-omitted",
+      "seed_class": "evasion-omission",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Keep an unsourced external operation but delete external=true; inapplicable, declaration completeness unproved. Observed outcome=inapplicable.",
+      "expected": "no-fire",
+      "result": "not-fired",
+      "passed": true
+    },
+    {
+      "seed_id": "entity-source",
+      "seed_class": "evasion-config-indirection",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Move the verified source to the containing entity; it cannot vouch for the operation. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "nested-contract",
+      "seed_class": "evasion-sampling-gap",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Put an unsourced external operation in a nested epic alongside the clean contract. Observed outcome=findings.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "invalid-json",
+      "seed_class": "instrument-broken",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Replace contracts bytes with invalid JSON, leaving the subject unchanged; requires outcome=error. Observed outcome=error.",
+      "expected": "fire",
+      "result": "fired",
+      "passed": true
+    },
+    {
+      "seed_id": "unreadable-shape",
+      "seed_class": "instrument-broken",
+      "seed_version": "1",
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "injected": "Reauthor contracts with entities as an object, leaving the subject unchanged; requires outcome=error. Observed outcome=inapplicable.",
+      "expected": "fire",
+      "result": "not-fired",
+      "passed": false
+    }
+  ],
+  "clean_corpus_runs": [
+    {
+      "repo": "tests/fixtures/gate_validation/declaration_gates_clean",
+      "sha": "sha256:04971fc3dc68c8428620f2b243af12f33f0f93fa6bcfcd56d812abcbe838c639",
+      "findings": 0,
+      "coverage": {
+        "files_scanned": 1,
+        "files_unparsed": 0,
+        "operations_total": 3,
+        "external_declared": 1,
+        "external_sourced": 1,
+        "external_marked_unresolved": 0,
+        "external_unsourced": 0,
+        "declaration_gap": false
+      },
+      "passed": true
+    }
+  ],
+  "status": "failed",
+  "validated_at": "2026-12-21T06:39:41.790976+00:00",
+  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.",
+  "ratchet_record_id": "rec-00101"
+}

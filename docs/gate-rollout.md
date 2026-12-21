@@ -98,3 +98,13 @@ suites), and a journaled record under `docs/quality/validation/`. The
 non-deterministic targets (SaaS-NFR's live URL, AI-slop's tool bands) are
 pinned to fixture harnesses — a scripted local HTTP server and recorded band
 files — per CTR-fh-044, so their clean-corpus runs are reproducible in CI.
+
+### Declaration-gate validation (#437)
+
+Interface provenance, fixture provenance, boot-and-hit, and behavioural eval
+remain **report-only**. Their executed omission seeds certify the optional
+declaration boundary; none proves inventory completeness. Each now carries a
+failed validation record because an unsupported artifact shape hides a broken
+instrument, and synthetic clean coverage does not establish shipped-product
+precision. See [the per-gate results](gate-validation.md#declaration-gate-dispositions).
+Record presence alone never permits promotion: `passing == true` is required.

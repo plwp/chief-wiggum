@@ -204,15 +204,23 @@ def test_gate_ledger_flags_unreadable_record_as_missing(user_dir, tmp_path):
 
 
 def test_gate_ledger_against_this_repos_real_validation_dir(user_dir):
-    """The real ledger: every shipped validation record must read as passing
-    (a failing one here means a scanner-version went stale — re-author it),
-    and the wired state comes from the real journal's gate-authority events."""
+    """The real ledger includes failed validation evidence without granting
+    blocking authority; existing validated gates must remain current."""
     st = status.gather(ROOT)
     gates = {g["gate"]: g for g in st["gates"]}
-    assert len(gates) == 8, f"expected the 8 shipped records, got {sorted(gates)}"
+    validation = artifacts.Resolver.resolve(ROOT).quality_dir() / "validation"
+    assert set(gates) == {p.stem for p in validation.glob("*.json")}
+    declarations = {
+        "check_interface_provenance", "check_fixture_provenance",
+        "check_boot_and_hit", "check_behavioral_eval",
+    }
+    for name in declarations:
+        assert gates[name]["verdict"] == "failing"
+        assert gates[name]["wired"] is False
     # perf-gate (#524) is in bring-up: trials recorded, no blocking authority.
     assert gates["perf-gate"]["verdict"] == "report_only"
-    failing = [n for n, g in gates.items() if g["verdict"] not in ("passing", "report_only")]
+    failing = [n for n, g in gates.items()
+               if n not in declarations and g["verdict"] not in ("passing", "report_only")]
     assert not failing, f"stale/failing validation record(s): {failing}"
     # ratchet was journaled-wired in the real journal (chief-wiggum#198 era).
     assert gates["ratchet"]["wired"] is True
@@ -221,7 +229,7 @@ def test_gate_ledger_against_this_repos_real_validation_dir(user_dir):
 def test_gate_ledger_verifies_shared_journal_chain_once(user_dir, monkeypatch):
     """#323: every gate under one validation_dir shares the SAME ratchet
     journal — gate_ledger() must hash-verify that chain ONCE for the whole
-    7-gate ledger, not once per gate (the amplification the ticket flagged
+    multi-gate ledger, not once per gate (the amplification the ticket flagged
     at status.py:91-101)."""
     import check_gate_validation as gv
 
@@ -234,7 +242,7 @@ def test_gate_ledger_verifies_shared_journal_chain_once(user_dir, monkeypatch):
 
     monkeypatch.setattr(gv, "_load_and_verify_chain", spy)
     st = status.gather(ROOT)
-    assert len(st["gates"]) == 8
+    assert len(st["gates"]) > 1  # exercise sharing across multiple gates
     assert calls == [1], f"expected the journal to be verified exactly once, got {len(calls)} walks"
 
 
