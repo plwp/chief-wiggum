@@ -1,7 +1,7 @@
 {
   "gate": "check_interface_provenance",
   "protocol_version": "1",
-  "scanner_version": "5fa3f9e54a9b659d4d9123fd7a316541f7ca8a8b4bca212dc0780ab5b1757d3d",
+  "scanner_version": "fe2581939d26089e549e14bc39e819de0dcfbaa7b122f8727e56c34b4d70a6b7",
   "telemetry_dependent": false,
   "concurrency_applicable": false,
   "concurrency_note": "Static artifact ingestion has no concurrently executing subject; emitted eval results are read as a fixed snapshot.",
@@ -103,7 +103,7 @@
     }
   ],
   "status": "failed",
-  "validated_at": "2026-12-21T13:47:19.686033+00:00",
-  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.; local#6105 / PR #557: recorded seeds and applicable clean corpus replayed after merging main; existing failing seed dispositions and report-only authority preserved.",
-  "ratchet_record_id": "rec-00111"
+  "validated_at": "2026-12-21T14:59:33.779209+00:00",
+  "validated_by": "chief-wiggum#437; Revalidated for local#5988 / PR #560 after merging main: all existing seeded trials and the clean corpus re-executed against the merged scanner; authority boundary unchanged.; local#6105 / PR #557: recorded seeds and applicable clean corpus replayed after merging main; existing failing seed dispositions and report-only authority preserved.; local#6145 / PR #562: existing seeded trials and clean corpus replayed after merging main; existing failed trial dispositions and report-only authority preserved.",
+  "ratchet_record_id": "rec-00122"
 }

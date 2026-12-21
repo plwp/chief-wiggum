@@ -1,12 +1,9 @@
 """Duplicated `$defs` may not drift apart silently (chief-wiggum#347).
 
-`provenance` is copy-pasted into six schemas and `asm_ref` into two. #347
-proposed deduping them behind a shared file and `$ref`, and noted the cost:
-the templates would stop being standalone single-file stamps. That call is
-still open.
-
-This guards the part that needs no call — the copies must agree, and the one
-deliberate variant must stay deliberate.
+`provenance` is embedded into six schemas and `asm_ref` into two. #347 keeps
+the templates standalone single-file stamps rather than introducing remote
+or sibling-file resolution. These guards enforce that the copies agree and
+that the UI provenance variant stays deliberate (see the templates README).
 
 Measuring the drift first turned up something the ticket did not predict.
 `asm_ref.ref` carried `"minLength": 1` in `architecture-schema.json` and had
@@ -28,6 +25,7 @@ import json
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 REPO = Path(__file__).resolve().parent.parent
 FM = REPO / "templates" / "formal-models"
@@ -35,7 +33,7 @@ FM = REPO / "templates" / "formal-models"
 PROVENANCE_FILES = [
     "architecture-schema.json",
     "contracts-schema.json",
-    "gap-classification.json",
+    "gap-classification-schema.json",
     "state-machine-schema.json",
     "system-contracts-schema.json",
     "ui-spec-schema.json",
@@ -72,8 +70,7 @@ def test_provenance_is_identical_except_for_the_sanctioned_variant():
     first = bodies[canonical_files[0]]
     drifted = [f for f, body in bodies.items() if body != first]
     assert drifted == [], (
-        f"$defs.provenance has drifted in {drifted}; the copies must agree until "
-        f"#347's dedupe call is made")
+        f"$defs.provenance has drifted in {drifted}; update every embedded copy")
 
 
 def test_the_ui_spec_variant_differs_only_in_the_documented_swap():
@@ -106,10 +103,10 @@ def test_asm_ref_is_identical_across_its_copies():
 def test_asm_ref_keeps_the_constraint_one_copy_had_lost(name):
     """The specific regression #347's inspection uncovered: an empty `ref` was
     rejected by architecture-schema and accepted by system-contracts."""
-    ref = defs(name)["asm_ref"]["properties"]["ref"]
-    assert ref.get("minLength") == 1, (
-        f"{name} dropped minLength on asm_ref.ref — an empty evidence pointer "
-        f"would validate, which is the divergence this guard exists for")
+    validator = Draft202012Validator(defs(name)["asm_ref"])
+    evidence = {"id": "ASM-order-001", "evidence": "live-probe", "ref": "probe.py"}
+    assert validator.is_valid(evidence)
+    assert not validator.is_valid({**evidence, "ref": ""}), name
 
 
 def test_unrelated_defs_that_share_a_name_are_not_forced_to_match():

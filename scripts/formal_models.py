@@ -64,7 +64,7 @@ SCHEMAS = {
     "state-machine": SCHEMA_DIR / "state-machine-schema.json",
     "contracts": SCHEMA_DIR / "contracts-schema.json",
     "xstate": SCHEMA_DIR / "xstate-schema.json",
-    "gap": SCHEMA_DIR / "gap-classification.json",
+    "gap": SCHEMA_DIR / "gap-classification-schema.json",
     "transition-map": SCHEMA_DIR / "transition-map-schema.json",
     "ui-spec": SCHEMA_DIR / "ui-spec-schema.json",
     "architecture": SCHEMA_DIR / "architecture-schema.json",
