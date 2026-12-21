@@ -134,7 +134,27 @@ Confirm it reports the market-comparable-floor marker — that's expected and
 correct until rollout step 3 ships; it means dependent work can't silently treat
 that section as resolved.
 
-### Step 5: Report
+### Step 5: Ground report claims
+
+Before presenting the report, run the claim graph (the deriver remains a pure,
+mechanical computation; this separate workflow step consults independent voices):
+
+```bash
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_claims.py" --self-test
+"${CW_PY:-python3}" "$CW_HOME/scripts/check_claims.py" "$TARGET_REPO/docs/pricing.md" --repo "$TARGET_REPO"
+```
+
+For `--out`, check that exact output artifact instead. Read the generated
+`claims.json` and `report.md` from the printed meta path. Put their verdict
+counts and denominator at the top of the delivery message and include both
+paths. Missing citations, illustrative prices, unavailable families or other
+ungrounded claims remain explicit findings. A report-only exit 0 is not a pass.
+Use `templates/research-worker-brief.md` for additional market research. Before
+marking a report ready for an outward recipient, require the same invocation
+with `--gate` to exit 0; until the validation record passes, it remains unready.
+See `docs/claim-grounding.md` for the evidence contract and rollout boundary.
+
+### Step 6: Report
 
 Summarize for the user: the flat nut, the named uncapped meter + step-jump, any
 underwater tier, break-even counts, and the recommended pricing-model family +

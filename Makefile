@@ -5,6 +5,7 @@ fmt:
 	python3 -m ruff format scripts tests
 
 lint:
+	python3 scripts/check_claims.py --self-test
 	python3 -m ruff check scripts tests
 	python3 -m py_compile scripts/*.py scripts/extractors/*.py scripts/chief_wiggum/*.py scripts/emitters/*.py
 	python3 scripts/check_portability.py
@@ -12,6 +13,7 @@ lint:
 	python3 scripts/check_cw_standards.py --gate
 
 test:
+	python3 scripts/check_claims.py --self-test
 	python3 -m pytest
 
 verify-examples:

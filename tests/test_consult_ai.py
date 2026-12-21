@@ -2194,9 +2194,8 @@ def test_openrouter_is_a_registered_tool_with_a_timeout():
 
 
 def test_shipped_provider_config_is_valid_including_openrouter_entries():
-    """The divergence role must resolve, and its opt-in entropy providers must
-    NOT leak into the default roles. No OpenRouter provider sits in a default role:
-    ``deepseek-flash`` left the code quorum (Pat, 3 Nov 2026)."""
+    """Entropy providers stay out of code-review roles. Claim verification
+    explicitly admits DeepSeek as a third source-only voice (#486)."""
     from pathlib import Path as _Path
 
     import providers as providers_mod
@@ -2216,9 +2215,16 @@ def test_shipped_provider_config_is_valid_including_openrouter_entries():
         if p.tool == "openrouter"
     }
     assert openrouter_names, "expected openrouter-backed providers"
+    verifier = roles["verifier"]
+    assert not verifier.requires_repo_read
+    assert {config["providers"][name]["vendor_family"] for name in verifier.required} == {
+        "anthropic", "openai",
+    }
+    assert set(verifier.optional) & openrouter_names == {"deepseek"}
+    assert not set(verifier.required) & openrouter_names
     entropy_only = openrouter_names
     for role_name, role in roles.items():
-        if role_name == "divergence":
+        if role_name in {"divergence", "verifier"}:
             continue
         assert not (set(role.required) | set(role.optional)) & entropy_only, (
             f"role {role_name} pulls in opt-in entropy providers"
