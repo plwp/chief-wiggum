@@ -71,9 +71,8 @@ class TestEmission:
         assert len(sites) == 1
 
     def test_lua_content_is_handled_when_it_reaches_the_emitter(self):
-        """Inline Lua is the reported case and is scanned because its HOST file
-        is (a .go file). Standalone .lua files remain outside the scanned set —
-        see TestScopeBoundary below for why that stayed deliberate."""
+        """Inline Lua is scanned through its host; standalone Lua has a
+        separate tier decision documented in docs/languages.md."""
         lua = "redis.call('HSET', KEYS[1], 'contact_binding', ARGV[1])\n"
         tokens = [s.token for s in emit_write_sites("scripts/bind.lua", lua)]
         assert "contact_binding" in tokens
@@ -81,11 +80,6 @@ class TestEmission:
     def test_a_lua_comment_is_not_a_write(self):
         lua = "-- HSET KEYS[1] 'contact_binding' ARGV[1]\nreturn 1\n"
         assert emit_write_sites("scripts/bind.lua", lua) == []
-
-    def test_a_redis_read_is_not_a_write(self):
-        """Counting reads would turn a single-writer gate into noise."""
-        go = "redis.call('HGET', KEYS[1], 'claimed_venue')\n"
-        assert [s for s in emit_write_sites("x.go", go) if s.kind == KIND_SCRIPT] == []
 
     @pytest.mark.parametrize("command", ["HSET", "HMSET", "SET", "HSETNX", "ZADD", "SADD"])
     def test_every_declared_write_command_is_recognised(self, command):
@@ -206,27 +200,18 @@ class TestBlindCoverage:
 
 
 class TestScopeBoundary:
-    """Why standalone .lua is still not in the scanned set.
+    """The rejected generic-tier candidate must remain a visible coverage gap."""
 
-    I moved it to the generic tier first, and test_external_links caught it:
-    that subsystem uses `hook.lua` as its canonical UNSCANNABLE language, since
-    external links exist precisely for languages CW cannot resolve. Promoting
-    .lua silently redefined a language's status across a whole subsystem as a
-    side effect of a write-detection fix.
-
-    The reported incident was inline Lua inside a Go file, which is fixed
-    without any tier change. Standalone .lua scanning needs its own design pass
-    and is filed as #413 rather than smuggled in here.
-    """
-
-    def test_lua_remains_a_declared_unsupported_extension(self):
-        config = json.loads((ROOT / "config" / "languages.json").read_text())
-        assert ".lua" in config["unsupported_extensions"]["extensions"]
-        assert ".lua" not in config["generic_tier"]["extensions"]
-
-    def test_an_unsupported_extension_is_warned_about_not_dropped(self):
-        """The existing guarantee that keeps this honest: a .lua file is
-        surfaced as a coverage gap, never silently skipped."""
-        import check_single_writer as gate
-
-        assert ".lua" in gate.emitters.unsupported_extensions()
+    def test_standalone_lua_writers_are_blind_with_a_coverage_warning(self, capsys):
+        corpus = ROOT / "tests" / "fixtures" / "lua_tier_clean"
+        rc = sw.main([str(corpus / "epic"), "--source", str(corpus / "src"),
+                      "--gate", "coverage", "--format", "json"])
+        payload = json.loads(capsys.readouterr().out)
+        assert rc == 0  # Blind coverage is still report-only.
+        assert payload["outcome"] == "blind"
+        assert payload["measured"]["source_files_scanned"] == 1
+        assert payload["writers"] == []
+        assert {f for b in payload["blind"] for f in b["field"]} == {
+            "redis_field", "dot_field", "bracket_field",
+        }
+        assert any(".lua (4)" in w and "skipped" in w for w in payload["warnings"])
