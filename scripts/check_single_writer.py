@@ -42,8 +42,10 @@ Convention (mirrors ``@cw-trace``; see ``docs/single-writer.md``):
 
 A ``sanctioned_writer`` is either a **symbol** (a function/method name, matched
 against the nearest enclosing ``func`` above a write) or a **file path** (matched
-as a suffix of the writer's file). A field path ``provider.stripe_plan`` matches
-writes to its leaf token (``stripe_plan`` / ``StripePlan``) — see ``field_tokens``.
+as a suffix of the writer's file). Python writes retain their receiver/container
+path: ``coupling.confidence`` cannot claim an unrelated dict's ``confidence``.
+Other languages retain the conservative leaf-token regex tier; see
+``docs/single-writer.md`` for its authority boundary.
 
 ``sink=db`` (a.k.a. ``write_kind=persistence`` / structured ``"sink": "db"``) narrows
 matching to **persistence sinks only** — DB updates (``$set``/``UpdateOne``, SQL
@@ -589,12 +591,12 @@ def collect_invariants_full(
 def _distinct_field_forms(inv: SingleWriterInvariant) -> list[tuple[str, str]]:
     """(original controlled-field path, leaf-token) pairs, both snake and compact."""
     forms: list[tuple[str, str]] = []
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     for fpath in inv.controls_field:
         leaf = fpath.split(".")[-1].strip()
         for tok in (leaf.lower(), leaf.replace("_", "").lower()):
-            if tok and tok not in seen:
-                seen.add(tok)
+            if tok and (fpath, tok) not in seen:
+                seen.add((fpath, tok))
                 forms.append((fpath, tok))
     return forms
 
@@ -636,6 +638,11 @@ def _match_writers_indexed(
                     continue
                 if s.token.lower() != tok:
                     continue
+                if s.entity is not None and "." in fpath:
+                    entity = fpath.rsplit(".", 1)[0].replace("_", "").lower()
+                    actual = s.entity.replace("_", "").lower()
+                    if actual != entity and not actual.endswith("." + entity):
+                        continue
                 matched = s
                 break  # which kind hit doesn't affect the output; take the first
             if matched is None:
@@ -779,6 +786,10 @@ def _scan_writers_and_unscanned(
             # here; genuinely unsupported extensions are counted separately by
             # unsupported_extension_counts.
             facts, _tier = emitters.emit(rel, text)
+            emission_gaps = emitters.facts_of_kind(facts, "unscanned")
+            if emission_gaps:
+                unscanned.extend(emission_gaps)
+                continue  # Never cache a failed parse as an empty successful scan.
             sites = emitters.facts_of_kind(facts, "write_site")
             if blob_sha is not None and scanner_hash is not None:
                 findings_cache.store(
@@ -871,6 +882,7 @@ def _scanner_version() -> str:
         cw_dir / "manifest.py",
         cw_dir / "hashing.py",
         cw_dir / "write_emission.py",
+        here.parent / "emitters" / "python.py",
         cw_dir / "languages.py",
         # The per-file findings cache (#327) — finding-affecting by
         # construction: a bug in HOW a cache hit is validated or served would

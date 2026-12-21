@@ -2,19 +2,20 @@
 finds candidate write-shaped tokens in one file's text, with NO knowledge of
 any invariant or controlled field.
 
-This is the exact logic that used to live inline in ``check_single_writer.py``
+The regex tier originally lived inline in ``check_single_writer.py``
 (the emission half of the emission/claim split from #160) — moved here so it
 can sit BEHIND the ``scripts/emitters/`` per-language interface (one seam,
 reused by the Go/Python/TypeScript/generic emitter modules) instead of being
 private to a single checker. ``check_single_writer.py`` re-exports every name
-below unchanged, so existing imports (``check_single_writer.emit_write_sites``,
-``check_single_writer.KIND_ASSIGN``, ...) keep working — this is a pure move,
-not a behavior change (golden parity; see ``tests/test_single_writer_golden.py``
-and ``docs/languages.md``).
+below, so existing imports (``check_single_writer.emit_write_sites``,
+``check_single_writer.KIND_ASSIGN``, ...) keep working. Python now uses AST
+write contexts and retains receiver/container paths (#452); other languages
+keep the regex tier (see ``docs/single-writer.md`` for coverage limits).
 """
 
 from __future__ import annotations
 
+import ast
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -239,6 +240,161 @@ class WriteSite:
     is_test: bool
     kind: int  # KIND_ASSIGN | KIND_STRUCT | KIND_QUOTED | KIND_SQL
     token: str  # the identifier exactly as it appears in source (case preserved)
+    # None: entity unknown, so claim conservatively by leaf. A Python record
+    # subscript or anonymous record does not establish its logical entity.
+    entity: str | None = None
+
+
+def _python_path(node: ast.AST) -> str:
+    """Syntactic receiver path; dynamic collection indices keep the container."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        return ".".join(filter(None, (_python_path(node.value), node.attr)))
+    if isinstance(node, ast.Subscript):
+        base = _python_path(node.value)
+        if isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, str):
+            return ".".join(filter(None, (base, node.slice.value)))
+        return base
+    return ""
+
+
+def _python_owner(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> str | None:
+    """Owner of a literal, from its assignment, enclosing key, or mutation call.
+
+    This is syntax, not alias/type inference. Unknown record owners retain
+    conservative leaf matching rather than hiding a potential second writer.
+    """
+    parent = parents.get(node)
+    if isinstance(parent, ast.Assign):
+        return _python_path(parent.targets[0])
+    if isinstance(parent, (ast.AnnAssign, ast.NamedExpr)):
+        return _python_path(parent.target)
+    if isinstance(parent, ast.Dict):
+        for key, value in zip(parent.keys, parent.values, strict=True):
+            if value is node:
+                base = _python_owner(parent, parents)
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    return ".".join(filter(None, (base, key.value)))
+                return base
+    if isinstance(parent, (ast.List, ast.Tuple, ast.Set, ast.ListComp, ast.SetComp, ast.DictComp)):
+        return _python_owner(parent, parents)
+    if isinstance(parent, ast.Call) and isinstance(parent.func, ast.Attribute):
+        if parent.func.attr == "setdefault":
+            # The default is a record stored under a key, not a field on the
+            # outer mapping (e.g. consults.setdefault(key, {"cost_usd": 0})).
+            return None
+        if parent.func.attr in {"append", "extend", "insert", "update"}:
+            return _python_path(parent.func.value)
+    return None
+
+
+def _python_scope(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> ast.AST | None:
+    """Nearest lexical scope; bindings must not leak between functions."""
+    scope = parents.get(node)
+    while scope is not None and not isinstance(scope, (
+        ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef,
+        ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp,
+    )):
+        scope = parents.get(scope)
+    return scope
+
+
+def _python_record_origins(
+    tree: ast.AST, parents: dict[ast.AST, ast.AST],
+) -> dict[ast.Name, str | None]:
+    """Resolve direct local container draws, retaining unknown on rebinding.
+
+    Only ``rec = container[...]`` and ``for rec in container.values()``
+    establish an origin. This is a syntactic, function-local rule, not runtime
+    type inference. Every other local binding resets the origin to unknown.
+    """
+    bindings: dict[tuple[ast.AST, str], list[tuple[int, int, str | None]]] = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Name) or not isinstance(node.ctx, ast.Store):
+            continue
+        scope = _python_scope(node, parents)
+        if not isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        parent = parents.get(node)
+        origin = None
+        if isinstance(parent, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
+            if isinstance(parent.value, ast.Subscript):
+                origin = _python_path(parent.value.value) or None
+        elif isinstance(parent, (ast.For, ast.AsyncFor)):
+            iterator = parent.iter
+            if (isinstance(iterator, ast.Call) and isinstance(iterator.func, ast.Attribute)
+                    and iterator.func.attr == "values"):
+                origin = _python_path(iterator.func.value) or None
+        bindings.setdefault((scope, node.id), []).append((node.lineno, node.col_offset, origin))
+    for entries in bindings.values():
+        entries.sort(key=lambda entry: entry[:2])
+    origins: dict[ast.Name, str | None] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            for line, col, origin in bindings.get((_python_scope(node, parents), node.id), []):
+                if (line, col) >= (node.lineno, node.col_offset):
+                    break
+                origins[node] = origin
+    return origins
+
+
+def _emit_python_write_sites(path: str, text: str) -> list[WriteSite]:
+    """Parse actual Python writes; string contents and Load nodes aren't writes."""
+    tree = ast.parse(text)
+    parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    record_origins = _python_record_origins(tree, parents)
+    lines = text.splitlines()
+    sites: list[WriteSite] = []
+
+    def add(node: ast.AST, token: str, entity: str | None, kind: int) -> None:
+        enclosing = parents.get(node)
+        while enclosing is not None and not isinstance(enclosing, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            enclosing = parents.get(enclosing)
+        sites.append(WriteSite(
+            file=path, line=node.lineno, text=lines[node.lineno - 1].strip()[:200],
+            symbol=enclosing.name if enclosing is not None else None,
+            is_test=_is_test_path(path), kind=kind, token=token, entity=entity,
+        ))
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):
+            add(node, node.attr, _python_path(node.value), KIND_ASSIGN)
+        elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store):
+            key = node.slice
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                # A local name alone is not type evidence. A direct draw from
+                # another named container in this function does establish an
+                # owner; unresolved receivers (including parameters) stay broad.
+                add(node, key.value, record_origins.get(node.value), KIND_ASSIGN)
+        elif isinstance(node, ast.Dict):
+            entity = _python_owner(node, parents)
+            for key in node.keys:
+                if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                    add(key, key.value, entity, KIND_STRUCT)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "dict":
+            for kw in node.keywords:
+                if kw.arg:
+                    add(kw, kw.arg, _python_owner(node, parents), KIND_STRUCT)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            # SQL is executable text only when passed to a database sink, not
+            # when merely mentioned in a prompt/docstring. Retain the table.
+            if node.func.attr in {"execute", "executemany", "executescript"} and node.args:
+                sql = node.args[0]
+                if isinstance(sql, ast.Constant) and isinstance(sql.value, str):
+                    for update in re.finditer(r"\bUPDATE\s+([\w.]+)\s+SET\s+([^;]+)", sql.value, re.I):
+                        for field in SQL_FIELD_RE.finditer(update.group(2)):
+                            add(sql, field.group(1), update.group(1), KIND_SQL)
+        if isinstance(node, ast.Call) and not (
+            isinstance(node.func, ast.Name) and node.func.id == "dict"
+        ):
+            # A keyword is owned by its callee: Edge(trust_zone_crossing=...)
+            # writes edge, while emit(CONSULT, cost_usd=...) is just a caller.
+            # An unresolved callee has no matching entity, never a leaf fallback.
+            for kw in node.keywords:
+                if kw.arg:
+                    add(kw, kw.arg, _python_path(node.func), KIND_STRUCT)
+    return sorted(sites, key=lambda site: site.line)
 
 
 def emit_write_sites(path: str, text: str) -> list[WriteSite]:
@@ -250,6 +406,8 @@ def emit_write_sites(path: str, text: str) -> list[WriteSite]:
     content. This is the function every write-site emitter (language-specific
     or generic) under ``scripts/emitters/`` delegates to."""
     suffix = Path(path).suffix
+    if suffix == ".py":
+        return _emit_python_write_sites(path, text)
     raw_lines = text.splitlines()
     code_lines = [_strip_line_comment(rl, suffix) for rl in raw_lines]
     is_test = _is_test_path(path)

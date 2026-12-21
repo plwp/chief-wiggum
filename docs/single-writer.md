@@ -57,7 +57,36 @@ silently skipped — exactly like `check_traceability.py` when IDs are absent.
 
 ## How matching works
 
-- **Field tokens.** `provider.stripe_plan` matches writes to its leaf token
+- **Python entity paths (#452).** Python is parsed as code. Where ownership is
+  syntactically known, a qualified field such as `coupling.confidence` requires
+  the matching receiver/container: `coupling.confidence = x`,
+  `coupling = {"confidence": x}`, `coupling.append({"confidence": x})`,
+  and `coupling.update({"confidence": x})` all qualify. Nested dictionary keys
+  and `dict(...)` constructors retain their owner too. Receiver paths can have
+  a prefix (`self.coupling`); matching uses whole path components, tolerates
+  case/snake/camel forms, and excludes a common leaf in another named literal.
+  Record subscript writes (`rec["cost_usd"] = x`,
+  `state["graph_revision"] += 1`) retain conservative leaf matching when the
+  receiver's origin is unknown, including a function parameter. A local record
+  drawn in the same function from a named container takes that container as its
+  owner: `layer = layers[...]` and `for layer in layers.values()` make
+  `layer["cost_usd"] = x` a write of `layers.cost_usd`, so it is not claimed for
+  `consult.cost_usd`. This direct syntactic rule uses preceding local bindings;
+  an unresolved rebinding resets the origin, and bindings in other functions
+  do not apply. Anonymous returned dictionaries and `setdefault` default
+  records still match by leaf when ownership is unknown.
+  Call keyword fields require the callee's name to match the declared entity:
+  `Edge(trust_zone_crossing=...)` writes `edge.trust_zone_crossing`;
+  `emit(CONSULT, cost_usd=cost)` and `Decision(graph_revision=...)` do not write
+  `consult.cost_usd` or `journal.graph_revision`. An unresolved callee does not
+  match a qualified entity by leaf. `dict(...)` retains its literal owner's
+  rules above. Unknown record owners can over-detect unrelated records; they
+  must not hide a second writer merely because a local name differs.
+  Comments, reads, and string contents (including raw, multiline, and f-string
+  text) are not Python writes. Literal SQL passed to `execute`, `executemany`,
+  or `executescript` is scanned as SQL, using its UPDATE table as the entity.
+  A syntax error is named in `unscanned`, with no cached successful emission.
+- **Regex field tokens (other languages).** `provider.stripe_plan` matches writes to its leaf token
   (`stripe_plan`), case-insensitively and tolerant of the camelCase form
   (`StripePlan`) and the compacted form (`stripeplan`). So Go structs, snake bson
   keys, and JSON tags all match the same declaration.
@@ -73,9 +102,17 @@ silently skipped — exactly like `check_traceability.py` when IDs are absent.
   path suffix). **Test files** (`*_test`, `*spec*`, `e2e/…`) are treated as
   fixtures, never violations.
 
-The checker proves *no unsanctioned write site exists*; it does not prove the
-sanctioned path is semantically correct (that's the DbC verification frontier, and
-LSP symbol resolution is the cheaper precision upgrade over regex here).
+The checker inventories the write shapes it can resolve. Python ownership is
+syntactic: beyond the direct local container draws above, it does not infer
+aliases, runtime types, dynamically constructed
+keys, or entities hidden behind arbitrary calls. Unknown record owners match
+conservatively by leaf; named literal owners and attribute receivers still use
+syntactic entity matching, which can miss aliases. These limits can leave a
+field `blind`; a zero violation count is not proof that every writer was found.
+Other languages retain conservative leaf matching, which can over-detect
+unrelated entities and write-shaped string text. Database/script sink coverage
+in that regex tier is unchanged. The checker does not prove that the sanctioned
+path is semantically correct.
 
 ## The checker
 
