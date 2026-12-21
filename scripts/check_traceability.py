@@ -67,7 +67,7 @@ import emitters  # noqa: E402
 # for why both halves of the key are load-bearing. Kept on ONE line (not
 # ruff's multi-line parenthesized form) — the CTR-fh-041 dep-completeness
 # test's regex parses `from chief_wiggum import ...` as a single line.
-from chief_wiggum import external_links, findings_cache  # noqa: E402
+from chief_wiggum import assumptions, external_links, findings_cache  # noqa: E402
 
 # Grandfather waivers (#215 F5): `adopt.py grandfather` records pre-adoption
 # baseline findings in <meta root>/adoption/grandfathered.json — for THIS gate,
@@ -213,6 +213,11 @@ GATE_SCOPE_CHANGED = "changed"
 @dataclass
 class TraceReport:
     defined: dict[str, str] = field(default_factory=dict)  # id -> kind
+    # Agent guesses and unsourced rules are always report-only (#497), including
+    # under --gate. They must never become unknowns that block dependent work.
+    assumptions: list[dict] = field(default_factory=list)
+    assumption_errors: list[dict] = field(default_factory=list)
+    unprovenanced_claims: list[dict] = field(default_factory=list)
     orphan_business_rules: list[str] = field(default_factory=list)
     uncovered_contracts: list[str] = field(default_factory=list)
     untested_contracts: list[str] = field(default_factory=list)
@@ -290,6 +295,8 @@ class TraceReport:
         """
         if self.applicability == "error":
             return "error"
+        if self.unprovenanced_claims or self.assumption_errors:
+            return "findings"
         if self.applicability == "inapplicable":
             return "inapplicable"
         return "pass" if (self.soundness_ok and self.coverage_ok) else "findings"
@@ -298,6 +305,8 @@ class TraceReport:
     def counts(self) -> dict:
         return {
             "defined": len(self.defined),
+            "unprovenanced_claims": len(self.unprovenanced_claims),
+            "assumption_errors": len(self.assumption_errors),
             "orphan_business_rules": len(self.orphan_business_rules),
             "uncovered_contracts": len(self.uncovered_contracts),
             "untested_contracts": len(self.untested_contracts),
@@ -366,6 +375,9 @@ class TraceReport:
     def to_dict(self) -> dict:
         return {
             "defined": self.defined,
+            "assumptions": self.assumptions,
+            "assumption_errors": self.assumption_errors,
+            "unprovenanced_claims": self.unprovenanced_claims,
             "counts": self.counts,
             "applicability": self.applicability,
             "outcome": self.outcome,
@@ -488,7 +500,7 @@ def _changed_since_predicate(rel: str) -> bool:
     p = Path(rel)
     if any(part in SKIP_PARTS for part in p.parts):
         return False
-    return p.suffix in SOURCE_EXTS or p.suffix in emitters.unsupported_extensions()
+    return p.suffix in SOURCE_EXTS or p.suffix == ".json" or p.suffix in emitters.unsupported_extensions()
 
 
 def unsupported_extension_counts(
@@ -622,6 +634,7 @@ def _scanner_version() -> str:
     return scanner_version(
         here,
         here.parent / "artifacts.py",
+        cw_dir / "assumptions.py",
         cw_dir / "trace_ids.py",
         cw_dir / "trace_emission.py",
         cw_dir / "trace_links.py",
@@ -872,6 +885,8 @@ def check(
     external_links_path: str | Path | None = None,
     grandfather_path: str | Path | None = None,
     today: date | None = None,
+    assumption_review_path: str | Path | None = None,
+    assumption_review_input: str | Path | None = None,
 ) -> TraceReport:
     """Build the trace report. ``links_path`` (#169, optional), when given, is
     the ``docs/quality/trace-links.json`` sidecar to compare current contract
@@ -906,8 +921,8 @@ def check(
     # the epic docs. Declared up front so both branches below can add to them.
     source_ann_ids: set[int] = set()
     external_ann_ids: set[int] = set()
+    only_files = None
     if source_root:
-        only_files = None
         if changed_since:
             # Ticket-scoped speed-up ONLY — never used by /close-epic's coverage
             # gate, which must see the whole repo to be authoritative. The
@@ -946,6 +961,42 @@ def check(
         source_annotations=source_ann_ids, external_annotations=external_ann_ids,
     )
     report.unscanned = unscanned
+    ledger_file = epic_model.files.get("assumptions.json")
+    report.assumptions, report.assumption_errors = assumptions.load_ledger(
+        epic_dir, text=ledger_file.text if ledger_file else None,
+    )
+    prose = {rel: file.text for rel, file in epic_model.files.items()
+             if Path(rel).suffix == ".md" and not file.is_justification}
+    reviewed = {}
+    if assumption_review_input is not None:
+        Path(assumption_review_input).write_text(json.dumps(assumptions.review_input(prose), indent=2) + "\n")
+        report.warnings.append("Assumption review input written; the LLM review has not run yet.")
+    if assumption_review_path is not None:
+        reviewed, review_warnings = assumptions.load_review(assumption_review_path, prose)
+        report.warnings.extend(review_warnings)
+    for rel, file in epic_model.files.items():
+        if rel != "assumptions.json" and not file.is_justification:
+            report.unprovenanced_claims.extend(
+                assumptions.emit_claims(rel, file.text, report.assumptions,
+                                        claim_spans=reviewed.get(rel))
+            )
+    if source_root:
+        root = Path(source_root)
+        resolver = artifacts.Resolver.resolve(root)
+        scope = artifacts.load_scope_file(resolver.scope_path())
+        candidates = sorted(only_files) if only_files is not None else walk_source_files(root)
+        for rel in candidates:
+            path = root / rel
+            if (not (_file_predicate(rel) or (path.suffix == ".json"
+                    and not any(part in SKIP_PARTS for part in path.parts)))
+                    or not artifacts.path_in_scope(scope, rel)
+                    or path.resolve().is_relative_to(Path(epic_dir).resolve())):
+                continue
+            text, reason = read_text_safe(path)
+            if reason is None:
+                report.unprovenanced_claims.extend(
+                    assumptions.emit_claims(rel, text, report.assumptions, source=True)
+                )
     if unscanned:
         # Never silent (#282): a file the scanner could not even read is
         # visible with its path, same treatment as the unsupported-extension
@@ -1116,6 +1167,12 @@ def render_markdown(report: TraceReport, gate_scope: str = GATE_SCOPE_ALL) -> st
     ):
         if items:
             lines += ["", f"## {label}", ""] + [f"- {i}" for i in items]
+    if report.assumptions or report.assumption_errors:
+        lines += ["", assumptions.render_brief(report.assumptions, report.assumption_errors).rstrip()]
+    if report.unprovenanced_claims:
+        lines += ["", "## Unprovenanced rules, limits and defaults (report-only)", ""]
+        lines += [f"- {f['file']}:{f['line']} {f['claim']} — {f['reason']}"
+                  for f in report.unprovenanced_claims]
     if report.dangling:
         lines += ["", "## Dangling annotations", ""]
         lines += [f"- {d['file']}:{d['line']} {d['verb']} {d['target']} (undefined)" for d in report.dangling]
@@ -1328,6 +1385,26 @@ def self_test() -> int:
     failures += not clean["passed"]
     print(f"traceability self-test: {'ok  ' if clean['passed'] else 'FAIL'} clean corpus: "
           f"{clean['findings']} finding(s), expected 0")
+    # Assumption provenance is a new REPORT-ONLY capability, separate from the
+    # certified graph seed counts. Prove both detection and precision without
+    # quietly promoting it to a blocking gate or changing the graph baseline.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        epic = Path(tmp) / "epic"
+        planted = epic / "rules.md"
+        _gv_write(planted, "Limit: stays last at most 14 nights.\n")
+        report = check(epic)
+        detected = (len(report.unprovenanced_claims) == 1
+                    and report.unprovenanced_claims[0]["line"] == 1
+                    and report.soundness_ok and report.coverage_ok)
+        _gv_write(planted, "Limit: stays last at most 14 nights.\n"
+                  "Provenance: customer requirements.md#stay-length\n")
+        precise = not check(epic).unprovenanced_claims
+        ok = detected and precise
+        failures += not ok
+        print(f"traceability self-test: {'ok  ' if ok else 'FAIL'} planted unprovenanced limit: "
+              f"detected={detected}, cited control clean={precise}, report-only")
     if failures:
         print(f"traceability self-test: {failures} case(s) wrong — the gate does not bite; "
               "do not trust a green run until this is fixed", file=sys.stderr)
@@ -1406,6 +1483,10 @@ def main(argv: list[str] | None = None) -> int:
         "links for unchanged files). Not hand-maintained; see docs/traceability.md.",
     )
     parser.add_argument("--format", choices=["text", "json"], default="text")
+    parser.add_argument("--assumption-review", type=Path,
+                        help="LLM claim locations from the full prose review (report-only)")
+    parser.add_argument("--write-assumption-review-input", type=Path,
+                        help="Write full epic prose and instructions for the planning LLM")
     parser.add_argument(
         "--self-test",
         action="store_true",
@@ -1499,6 +1580,8 @@ def main(argv: list[str] | None = None) -> int:
             args.epic_dir, args.source, schema=schema, changed_since=args.changed_since,
             links_path=links_path, external_links_path=external_links_path,
             grandfather_path=grandfather_path,
+            assumption_review_path=args.assumption_review,
+            assumption_review_input=args.write_assumption_review_input,
         )
     except ManifestError as exc:
         # Bad --changed-since ref, non-git --source, missing HEAD, no git binary:

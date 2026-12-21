@@ -117,6 +117,23 @@ jq '.unresolved' "$TICKET_TMP/inventory.json"
 ```
 If any finding's `tickets` list includes this ticket (or sits on an entity/operation it implements), do not implement on the guessed value: resolve the unknown against the real source, update the artifact with a citation, then proceed. Fallback only if `inventory.json` is missing or unreadable: `"${CW_PY:-python3}" "$CW_HOME/scripts/check_unresolved.py" "$EPIC_DIR" --format json`.
 
+**Assumptions are separate from unresolved-interface blockers (#497).** Follow
+`$CW_HOME/docs/assumptions.md`. With an epic, render its current ledger:
+
+```bash
+if [ -n "${EPIC_DIR:-}" ]; then
+  "${CW_PY:-python3}" "$CW_HOME/scripts/assumptions.py" brief "$EPIC_DIR" > "$TICKET_TMP/assumptions.md"
+fi
+```
+
+Include this file verbatim in the approach prompt, synthesis worker, Steps 5/6
+implementation brief, and review below. Label every ASM-backed fact **UNVERIFIED**,
+including facts copied into contracts. Assumptions, missing ledgers and ledger
+errors never block work; keep unsupported decisions unapplied and continue the
+supported work. When an actual customer/human decision contradicts an ASM,
+supersede it, update every used_in location and regenerate this brief before
+continuing; an old ASM cannot override the decision.
+
 All subsequent steps work within `$TARGET_REPO`, use `$CW_HOME` for scripts/templates, `$TICKET_TMP` for per-ticket files, and `$DEFAULT_BRANCH` instead of `main`.
 
 ### Step 2: Pick and read the ticket
@@ -347,6 +364,7 @@ The worker:
      --ticket "$issue_number" \
      --epic-artifact "Governing contracts=$TICKET_TMP/reviews/governing.md" \
      --epic-artifact "Target review authorities=$TICKET_TMP/review-authorities.md" \
+     --epic-artifact "Assumptions=$TICKET_TMP/assumptions.md" \
      "${PROSE_ARTIFACTS[@]}"
    ```
    `--epic-artifact` silently skips a path that doesn't exist, so the fixed lines are safe unconditionally. `--ticket` attributes the quorum's spend to this ticket (chief-wiggum#345). Outputs: `impl-diff.txt`, `review-prompt.md`, `reviewer-<provider>.md`, `review-manifest.json`. Non-zero exit = a required provider never produced valid output. It also exits non-zero, before any provider runs, when the diff is over the review cap (200 KB by default): it refuses to review a truncated diff. Take bookkeeping out of the branch (a ratchet journal commit once produced a 1.17 MB diff) or split the change. Raise `--max-diff-bytes` only for a genuinely large change, never to get past the refusal.
@@ -418,11 +436,15 @@ Two halves. **8a runs concurrently with Step 7's review** — none of it needs t
    Before trusting a green `check`, prove it bites: `"${CW_PY:-python3}" "$CW_HOME/scripts/ratchet.py" self-test` and `"${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" --self-test` must both exit 0. An empty pass-set (`(no suites configured in ratchet.json)`) fails closed; declare the suite rather than accept it.
    `--gate-verifier-tests` only if `check_gate_validation.py ratchet --validation-dir "$CW_HOME/docs/quality/validation" --gate` passes (it ships with CW); otherwise drop the flag and surface `weakened_verifier_tests` report-only. A violation blocks like a failing test: `missing_tests` = a passing case regressed; `weakened_contracts`/`removed_contracts` = a contract edited to make code pass; `weakened_verifier_tests`/`removed_verifier_tests` (#206) = a `@cw-trace verifies` test rewritten behind its green ID. Fix the code, never the contract or its verifier. A genuine revision is a human decision journaled via `record --amend`/`--retire` (contracts) or `--amend-verifier`/`--retire-verifier`; a genuinely flaky `missing_tests` case via `record --retire-case` with reason and expiry (#278) — user-approved, never self-approved, never `--force`.
 4c. **Single-writer / traceability quick check** (with `$EPIC_DIR`), scoped to this branch's files — an early signal, not the coverage gate (`/close-epic` scans the whole repo):
+   Perform the full-prose LLM review in `docs/assumptions.md` for `$EPIC_DIR`
+   first: read every exported file and write `$ASSUMPTION_REVIEW_TMP/review.json`
+   yourself. Report findings or an unexercised review without blocking on assumptions.
    ```bash
    "${CW_PY:-python3}" "$CW_HOME/scripts/check_single_writer.py" "$EPIC_DIR" --source "$(git rev-parse --show-toplevel)" \
      --changed-since "$DEFAULT_BRANCH" --format text
    "${CW_PY:-python3}" "$CW_HOME/scripts/check_traceability.py" "$EPIC_DIR" --source "$(git rev-parse --show-toplevel)" \
-     --changed-since "$DEFAULT_BRANCH" --gate soundness --gate-scope changed --format text
+     --changed-since "$DEFAULT_BRANCH" --gate soundness --gate-scope changed --format text \
+     --assumption-review "$ASSUMPTION_REVIEW_TMP/review.json"
    ```
    Traceability soundness **blocks here for findings in this diff** (chief-wiggum#379 — `@cw-trace` direction errors are unambiguous and cheap): fix the annotation, don't `--force`. Epic-doc findings stay report-only here because the worker may not edit goalposts; they block in `/architect` and `/close-epic`. To inspect a finding by ID: `code_query.py trace <BR-or-CTR-ID>`, `writers <INV-ID>`, `guards`/`verifies <CTR-ID>`.
 4d. **Scope re-check after fixes (adopted repos — `$IS_ADOPTED`, report-only)**:

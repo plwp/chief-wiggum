@@ -15,6 +15,13 @@ Defined IDs: 4
 - CTR-order-002
 - INV-order-003
 
+## Unprovenanced rules, limits and defaults (report-only)
+
+- contracts.md:1 ### CTR-order-001 — valid date range — no provenance or ASM id
+- contracts.md:7 ### CTR-order-002 — idempotent creation — no provenance or ASM id
+- invariants.md:1 - **BR-order-001**: orders must have a positive total — no provenance or ASM id
+- invariants.md:2 - **INV-order-003**: order status never regresses — no provenance or ASM id
+
 ## Dangling annotations
 
 - order.py:6 guards CTR-ghost-999 (undefined)

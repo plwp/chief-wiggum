@@ -1,0 +1,15 @@
+{
+  "assumptions": [
+    {
+      "id": "ASM-epic-001",
+      "statement": "{The agent's guess in plain words}",
+      "agent": "{Originating agent identity}",
+      "date": "{YYYY-MM-DD}",
+      "class": "agent",
+      "status": "unverified",
+      "used_in": ["{Artifact, brief or code location using the guess}"],
+      "data_test": "{Data observation that could disprove it, or why human evidence is needed}",
+      "settling_question": "{The precise question that would settle the guess}"
+    }
+  ]
+}
