@@ -111,6 +111,11 @@ def test_cost_for_usage_prefers_a_rows_own_cache_read_rate():
 def test_shipped_pricing_table_prices_the_5_5_generation():
     """Every Opus 5.5 / Fable 5.1 turn of the Canine Resorts epic (3 Nov 2026) recorded
     cost_usd: null because these rows were absent; 1615 of 1978 turns went unpriced."""
+    # 5.6 costs the same as 5.5 (pricing page, read 2026-12-23).
+    assert factory_log.cost_for("claude-opus-5-6", 1_000_000, 1_000_000) == pytest.approx(24.0)
+    assert factory_log.cost_for("claude-sonnet-5-6", 1_000_000, 1_000_000) == pytest.approx(12.0)
+    assert factory_log.cost_for_usage("claude-opus-5-6", 0, 0, cache_read=1_000_000) == pytest.approx(0.20)
+    assert factory_log.cost_for_usage("claude-sonnet-5-6", 0, 0, cache_read=1_000_000) == pytest.approx(0.10)
     assert factory_log.cost_for("claude-opus-5-5", 1_000_000, 0) == pytest.approx(4.0)
     assert factory_log.cost_for("claude-sonnet-5-5", 0, 1_000_000) == pytest.approx(10.0)
     assert factory_log.cost_for("claude-fable-5-1", 1_000_000, 0) == pytest.approx(10.0)

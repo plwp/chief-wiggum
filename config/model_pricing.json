@@ -19,6 +19,16 @@
       "source": "claude-api skill reference (platform.claude.com/docs/en/pricing), cached 2026-10-06",
       "note": "cache reads $0.25/MTok (0.025x input), not the generic 0.1x"
     },
+    "claude-opus-5-6": {
+      "input_per_mtok": 4.0,
+      "output_per_mtok": 20.0,
+      "cache_read_per_mtok": 0.2,
+      "provider": "anthropic",
+      "verified": true,
+      "as_of": "2026-12-23",
+      "source": "platform.claude.com/docs/en/about-claude/pricing, read 2026-12-23",
+      "note": "same rates as 5.5; cache reads 0.05x input; fast mode 8/40 not modelled"
+    },
     "claude-opus-5-5": {
       "input_per_mtok": 4.0,
       "output_per_mtok": 20.0,
@@ -28,6 +38,16 @@
       "as_of": "2026-10-06",
       "source": "claude-api skill reference (platform.claude.com/docs/en/pricing), cached 2026-10-06",
       "note": "cache reads $0.20/MTok (0.05x input), not the generic 0.1x; fast mode 8/40 not modelled"
+    },
+    "claude-sonnet-5-6": {
+      "input_per_mtok": 2.0,
+      "output_per_mtok": 10.0,
+      "cache_read_per_mtok": 0.1,
+      "provider": "anthropic",
+      "verified": true,
+      "as_of": "2026-12-23",
+      "source": "platform.claude.com/docs/en/about-claude/pricing, read 2026-12-23",
+      "note": "same rates as 5.5; cache reads 0.05x input"
     },
     "claude-sonnet-5-5": {
       "input_per_mtok": 2.0,
