@@ -513,7 +513,8 @@ def consult_codex(
     single combined token total, which fails both-tokens-or-null.
 
     Overrides reasoning effort to ``high`` (instead of user's default which
-    may be ``xhigh``) to keep response times reasonable for consultations.
+    may be ``xhigh``) to keep response times reasonable for consultations;
+    ``CW_CODEX_EFFORT`` (e.g. ``medium``) names another level.
 
     ``timeout`` overrides the resolved budget (chief-wiggum#291 — see
     ``tool_timeout``); ``None`` resolves through the env-var/table chain.
@@ -521,7 +522,8 @@ def consult_codex(
     @cw-trace guards CTR-fh-010
     """
     model = model or _codex_configured_model()
-    cmd = ["codex", "exec", "-c", 'model_reasoning_effort="high"']
+    effort = os.environ.get("CW_CODEX_EFFORT") or "high"
+    cmd = ["codex", "exec", "-c", f'model_reasoning_effort="{effort}"']
     if cwd:
         cmd.extend(["--ignore-user-config", "--strict-config", *read_scope.codex_scope_args(cwd)])
     else:

@@ -2382,6 +2382,22 @@ def test_consult_codex_resolves_timeout_through_the_chain(monkeypatch):
     assert captured["timeout"] == 123
 
 
+@pytest.mark.parametrize("value,want", [(None, "high"), ("", "high"), ("medium", "medium")])
+def test_consult_codex_effort_from_env(monkeypatch, value, want):
+    monkeypatch.delenv("CW_CODEX_EFFORT", raising=False)
+    if value is not None:
+        monkeypatch.setenv("CW_CODEX_EFFORT", value)
+    seen = {}
+
+    def fake(cmd, **kwargs):
+        seen["cmd"] = cmd
+        return "{}", ""
+
+    monkeypatch.setattr(consult_ai, "_run_capture", fake)
+    consult_ai.consult_codex("prompt")
+    assert f'model_reasoning_effort="{want}"' in seen["cmd"]
+
+
 def test_consult_codex_explicit_timeout_param_wins_over_env(monkeypatch):
     _clear_consult_timeout_env(monkeypatch)
     monkeypatch.setenv("CW_CONSULT_TIMEOUT_CODEX", "123")
