@@ -543,8 +543,6 @@ def consult_codex(
                     if isinstance(e.get("item"), dict) and e["item"].get("type") == "command_execution"]
         report = read_scope.audit(cwd, "enforced", _codex_agent_text(out, err), commands,
                                   observed=bool(commands))
-        if report["outside_reads"]:
-            raise read_scope.ScopeViolation(report)
         error = RuntimeError(f"codex turn failed: {failure}")
         error.repo_scope = report
         raise error
@@ -574,7 +572,7 @@ def consult_codex(
         if item.get("type") == "command_execution":
             observed = True
             commands.append(str(item.get("command", "")))
-    return read_scope.finish(text, usage, cwd, "enforced", commands, observed=observed)
+    return read_scope.finish(text, usage, cwd, "enforced", commands, observed=observed, sandboxed=True)
 
 
 def _gemini_usage_from_payload(payload: dict) -> Usage:

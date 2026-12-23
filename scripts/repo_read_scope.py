@@ -306,10 +306,12 @@ def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observ
             "audit": "observed" if observed else "unavailable", "outside_reads": findings}
 
 
-def finish(text, usage, cwd, scope, commands=(), *, observed=False):
+def finish(text, usage, cwd, scope, commands=(), *, observed=False, sandboxed=False):
+    """Record the audit. In an OS sandbox an outside read is blocked as it happens, so a
+    finished answer is kept; without one the audit is the only check, and refuses."""
     report = audit(cwd, scope, text, list(commands), observed=observed)
     usage.repo_scope = report
-    if report["outside_reads"]:
+    if report["outside_reads"] and not sandboxed:
         raise ScopeViolation(report)
     return text, usage
 
@@ -377,7 +379,7 @@ def adapter(scope: str, tool: str):
                     if tool == "claude":
                         plans, commands, observed = claude_trace(events)
                     exc.repo_scope = audit(cwd, scope, "\n".join(plans), commands, observed=observed)
-                if exc.repo_scope["outside_reads"] and not isinstance(exc, ScopeViolation):
+                if tool != "codex" and exc.repo_scope["outside_reads"] and not isinstance(exc, ScopeViolation):
                     raise ScopeViolation(exc.repo_scope) from exc
                 raise
         return wrapped

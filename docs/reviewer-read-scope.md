@@ -35,6 +35,10 @@ fail; they never silently fall back to broader access. System runtime reads
 and provider authentication/configuration by the trusted launcher are distinct
 from repository reads by the reviewer.
 
+The transcript audit records outside references for every seat. In a direct Codex
+consult it is a record only: the sandbox blocks the read itself, so a finished
+answer is kept.
+
 See the upstream [Codex permission profile specification](https://learn.chatgpt.com/docs/permissions)
 for platform support and the minimal runtime allowance.
 

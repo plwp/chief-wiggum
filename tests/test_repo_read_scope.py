@@ -70,10 +70,9 @@ def test_outside_operands_still_fail_closed(tmp_path, monkeypatch, command, targ
         {"type": "command_execution", "command": command},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    _, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
     assert {"path": str((tmp_path / target).resolve()), "source": "command"} in (
-        caught.value.repo_scope["outside_reads"]
+        usage.repo_scope["outside_reads"]
     )
 
 
@@ -105,9 +104,8 @@ def test_heredoc_source_is_opaque_but_surrounding_reads_are_audited(
          "cat ../before; " + command + "\ncat ../after"},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(tmp_path))
-    assert caught.value.repo_scope["outside_reads"] == [
+    _, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert usage.repo_scope["outside_reads"] == [
         {"path": str((tmp_path / "../before").resolve()), "source": "command"},
         {"path": str((tmp_path / "../after").resolve()), "source": "command"},
     ]
@@ -124,9 +122,8 @@ def test_interpreter_source_options_do_not_hide_outside_operands(
         {"type": "command_execution", "command": command},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(tmp_path))
-    assert caught.value.repo_scope["outside_reads"] == [
+    _, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert usage.repo_scope["outside_reads"] == [
         {"path": str((tmp_path / "../other/file").resolve()), "source": "command"},
     ]
 
@@ -169,15 +166,14 @@ def test_codex_requests_checkout_read_policy_and_boundary_prompt(tmp_path, monke
 
 
 @pytest.mark.parametrize("target", ["../export", "~/.local-data/export", "/outside/export"])
-def test_codex_outside_read_is_a_failed_consult(tmp_path, monkeypatch, target):
+def test_codex_outside_read_is_recorded_and_the_answer_kept(tmp_path, monkeypatch, target):
     stream = codex_stream(
         {"type": "command_execution", "command": f"cat {target}", "exit_code": 0},
         {"type": "agent_message", "text": ANSWER},
     )
     capture_provider(monkeypatch, stream)
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
-    assert caught.value.repo_scope["outside_reads"][0]["path"].endswith("export")
+    _, usage = consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
+    assert usage.repo_scope["outside_reads"][0]["path"].endswith("export")
 
 
 def test_codex_symlink_read_is_reported_as_outside(tmp_path, monkeypatch):
@@ -190,16 +186,16 @@ def test_codex_symlink_read_is_reported_as_outside(tmp_path, monkeypatch):
         {"type": "command_execution", "command": "cat linked.txt", "exit_code": 0},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside"):
-        consult_ai.consult_codex("Review the repository", cwd=str(root))
+    _, usage = consult_ai.consult_codex("Review the repository", cwd=str(root))
+    assert usage.repo_scope["outside_reads"]
 
 
-def test_review_plan_naming_outside_directory_is_not_green(tmp_path, monkeypatch):
+def test_review_plan_naming_outside_directory_is_recorded(tmp_path, monkeypatch):
     capture_provider(monkeypatch, codex_stream(
         {"type": "agent_message", "text": "Plan: inspect ../other-checkout for additional context."},
     ))
-    with pytest.raises(RuntimeError, match="outside"):
-        consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
+    _, usage = consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
+    assert usage.repo_scope["outside_reads"]
 
 
 def test_inside_reads_have_a_report_without_copying_read_contents(tmp_path, monkeypatch):
@@ -223,7 +219,7 @@ def test_other_cli_seats_request_checkout_scope_honestly(tmp_path, monkeypatch, 
     assert usage.repo_scope["audit"] == "unavailable"
 
 
-def test_single_cli_writes_audit_on_scope_failure(tmp_path, monkeypatch):
+def test_single_cli_writes_audit_and_keeps_the_answer(tmp_path, monkeypatch):
     prompt = tmp_path / "prompt.md"
     prompt.write_text("Review the following change carefully. " * 10)
     output = tmp_path / "review.md"
@@ -232,12 +228,10 @@ def test_single_cli_writes_audit_on_scope_failure(tmp_path, monkeypatch):
         {"type": "agent_message", "text": ANSWER},
     ))
     monkeypatch.setattr(sys, "argv", ["consult_ai.py", "codex", str(prompt), "--cwd", str(tmp_path), "-o", str(output)])
-    with pytest.raises(SystemExit) as caught:
-        consult_ai.main()
-    assert caught.value.code == 1
+    consult_ai.main()
     report = json.loads(Path(str(output) + ".repo-scope.json").read_text())
     assert report["outside_reads"]
-    assert "outside" in output.read_text()
+    assert ANSWER in output.read_text()
 
 
 def test_role_manifest_retains_failed_scope_audit_without_retry(tmp_path, monkeypatch):
@@ -293,9 +287,8 @@ def test_shell_wrapped_symlink_read_is_reported(tmp_path, monkeypatch):
         {"type": "command_execution", "command": "/bin/bash -lc 'cat link'", "exit_code": 0},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review the repository", cwd=str(root))
-    assert any(f["path"] == str(tmp_path / "outside") for f in caught.value.repo_scope["outside_reads"])
+    _, usage = consult_ai.consult_codex("Review the repository", cwd=str(root))
+    assert any(f["path"] == str(tmp_path / "outside") for f in usage.repo_scope["outside_reads"])
 
 
 def test_failed_turn_still_reports_outside_read(tmp_path, monkeypatch):
@@ -380,10 +373,10 @@ def test_claude_uses_restricted_file_tools_for_checkout_reads(tmp_path, monkeypa
     assert usage.repo_scope["scope"] == "enforced"
 
 
-def test_plan_with_bare_parent_directory_is_not_green(tmp_path, monkeypatch):
+def test_plan_with_bare_parent_directory_is_recorded(tmp_path, monkeypatch):
     capture_provider(monkeypatch, codex_stream({"type": "agent_message", "text": "Plan: list .. for related checkouts."}))
-    with pytest.raises(RuntimeError, match="outside"):
-        consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
+    _, usage = consult_ai.consult_codex("Review the repository", cwd=str(tmp_path))
+    assert usage.repo_scope["outside_reads"]
 
 
 def test_nonzero_provider_exit_keeps_scope_and_outside_audit(tmp_path, monkeypatch):
@@ -409,9 +402,8 @@ def test_compound_commands_audit_later_relative_symlink_reads(tmp_path, monkeypa
         {"type": "command_execution", "command": "/bin/bash -lc 'cat README.md && cat link'", "exit_code": 0},
         {"type": "agent_message", "text": ANSWER},
     ))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(root))
-    assert caught.value.repo_scope["outside_reads"][0]["path"] == str(tmp_path / "outside")
+    _, usage = consult_ai.consult_codex("Review", cwd=str(root))
+    assert usage.repo_scope["outside_reads"][0]["path"] == str(tmp_path / "outside")
 
 
 def test_changing_directory_inside_checkout_keeps_parent_read_inside(tmp_path, monkeypatch):
@@ -463,9 +455,8 @@ def test_review_mentions_are_allowed_but_outside_read_plans_fail(tmp_path, monke
     capture_provider(monkeypatch, codex_stream({
         "type": "agent_message", "text": "Plan: inspect /outside/export for additional context.",
     }))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(tmp_path))
-    assert {"path": "/outside/export", "source": "response"} in caught.value.repo_scope["outside_reads"]
+    _, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert {"path": "/outside/export", "source": "response"} in usage.repo_scope["outside_reads"]
 
 
 @pytest.mark.parametrize("command", [
@@ -508,6 +499,5 @@ def test_search_patterns_are_allowed_but_symlink_operands_fail(tmp_path, monkeyp
     assert usage.repo_scope["outside_reads"] == []
 
     capture_provider(monkeypatch, stream("link"))
-    with pytest.raises(RuntimeError, match="outside") as caught:
-        consult_ai.consult_codex("Review", cwd=str(root))
-    assert {"path": str(outside), "source": "command"} in caught.value.repo_scope["outside_reads"]
+    _, usage = consult_ai.consult_codex("Review", cwd=str(root))
+    assert {"path": str(outside), "source": "command"} in usage.repo_scope["outside_reads"]
