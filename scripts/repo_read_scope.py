@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import json
+import os
 import re
 import shlex
 import shutil
@@ -99,6 +100,16 @@ _SEARCH_OPTIONS = {
     "awk": {"-f": "file", "--file": "file", "-F": "value", "--field-separator": "value",
             "-v": "value", "--assign": "value"},
 }
+
+
+# Where a system and its package managers install programs. Running one is runtime
+# access, not a read of anyone's files; what it is told to read is still audited.
+_PROGRAM_ROOTS = ("/bin", "/sbin", "/usr", "/opt/homebrew")
+
+
+def _installed_program(value: str) -> bool:
+    path = os.path.normpath(value)
+    return any(path.startswith(root + "/") for root in _PROGRAM_ROOTS)
 
 
 def _plausible_explicit_path(value: str) -> bool:
@@ -282,11 +293,10 @@ def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observ
                         command_paths(segment[j + 1], depth + 1, current)
                         break
                 continue
-            # System executables are runtime access. Audit complete operands,
+            # Installed executables are runtime access. Audit complete operands,
             # never path-looking substrings of expressions or glob patterns.
-            if str(Path(segment[0]).parent) not in {"/bin", "/usr/bin"}:
-                if _EXPLICIT_PATH.match(segment[0]):
-                    check(segment[0], "command", current)
+            if _EXPLICIT_PATH.match(segment[0]) and not _installed_program(segment[0]):
+                check(segment[0], "command", current)
             if program in _READ_COMMANDS:
                 for arg in _command_operands(program, segment[1:]):
                     check(arg, "command", current)

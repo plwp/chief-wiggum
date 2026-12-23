@@ -10,6 +10,7 @@ from pathlib import Path
 import consult_ai
 import providers
 import pytest
+import repo_read_scope as read_scope
 
 ANSWER = "Review complete: no correctness findings in the checked change."
 
@@ -45,6 +46,43 @@ def test_interpreter_inline_programs_are_opaque(tmp_path, monkeypatch, interpret
     assert text == ANSWER
     assert usage.repo_scope["audit"] == "observed"
     assert usage.repo_scope["outside_reads"] == []
+
+
+@pytest.mark.parametrize("command", [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14 -B -c 'import sys; print(sys.version)'",
+    "/bin/zsh -lc \"/opt/homebrew/opt/python@3.14/bin/python3.14 -m pytest -q tests\"",
+    "/usr/local/bin/node -e 'console.log(1)'",
+    "/usr/local/go/bin/go test ./...",
+], ids=["homebrew-python", "homebrew-python-in-a-shell", "local-node", "local-go"])
+def test_running_an_installed_program_is_not_a_read(tmp_path, monkeypatch, command):
+    # A reviewer that runs the checkout's tests names the interpreter by its full path.
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": command},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    text, usage = consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    assert text == ANSWER
+    assert usage.repo_scope["audit"] == "observed"
+    assert usage.repo_scope["outside_reads"] == []
+
+
+@pytest.mark.parametrize("command,target", [
+    ("cat /opt/homebrew/etc/some.conf", "/opt/homebrew/etc/some.conf"),
+    ("/opt/homebrew/bin/python3 /outside/script.py", "/outside/script.py"),
+    ("/opt/homebrew/bin/rg key ../other", "../other"),
+    ("/opt/homebrew/../../outside/tool", "/outside/tool"),
+    ("../other/tool", "../other/tool"),
+    ("~/tools/run", "~/tools/run"),
+], ids=["read-under-homebrew", "script-operand", "search-operand", "dot-dot", "sibling", "home"])
+def test_an_installed_program_does_not_excuse_what_it_reads(tmp_path, monkeypatch, command, target):
+    capture_provider(monkeypatch, codex_stream(
+        {"type": "command_execution", "command": command},
+        {"type": "agent_message", "text": ANSWER},
+    ))
+    with pytest.raises(read_scope.ScopeViolation) as raised:
+        consult_ai.consult_codex("Review", cwd=str(tmp_path))
+    expected = str((tmp_path / Path(target).expanduser()).resolve())
+    assert [f["path"] for f in raised.value.repo_scope["outside_reads"]] == [expected]
 
 
 @pytest.mark.parametrize("command,target", [
