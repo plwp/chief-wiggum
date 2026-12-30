@@ -38,6 +38,6 @@ metadata lives beside the skill (`agents/openai.yaml` for Codex) and is optional
 ## Running
 
 Workflows operate on a **target repo** (resolved/cloned via `gh`), not on the
-Chief Wiggum checkout. Install paths (Claude Code command dirs, Codex skill
+Chief Wiggum checkout. Install paths (Claude Code `--add-dir`, Codex skill
 symlink, generic skill-aware harness) are in the top-level `README.md` and
 `docs/harnesses.md`.
