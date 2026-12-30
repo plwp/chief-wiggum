@@ -1,6 +1,8 @@
 # Chief Wiggum
 
-Harness-portable agentic SDLC orchestration. It turns vague tickets into a disciplined delivery loop: requirements capture, epic planning, architecture, test-first implementation, structured review, and PR-ready output.
+Chief Wiggum is a set of Claude Code commands and Python checks that take software work from requirements to a reviewed pull request, with the tests written before the code. It suits a developer who already uses Claude Code and git, works on a project with tests, and wants the plan, the checks and the evidence written down as the work goes. It does not suit someone looking for a hosted product, a quick one-off patch or a supported tool. It is published as-is under the [MIT licence](LICENSE), with no promise of support, and it changes when our own work needs it to.
+
+**See a real result first:** [the closing record of one epic built on this repository](docs/epics/epic-factory-hardening/retrospective.md), written by `/close-epic`. It lists what shipped, which checks failed on the first pass, how they were fixed, and what was still open.
 
 ## Why This Exists
 
@@ -30,27 +32,127 @@ Notes: backbones differ across rows, so comparisons are directional. E2EDev's 18
 
 ## Quick Start
 
-### Claude Code
+Used on Linux and macOS. Not tested on Windows.
+
+### 1. Get it
+
+You need `git` and Python 3.11 or newer (`python3 --version`). Clone it anywhere you like:
 
 ```bash
-# 1. Clone and verify
-cd ~/repos/chief-wiggum
-claude /setup
-
-# 2. Add as skill source to your target project
-# In your-project/.claude/settings.local.json:
-{
-  "commandDirs": ["~/repos/chief-wiggum/.claude/commands"]
-}
-
-# If chief-wiggum is not checked out at ~/repos/chief-wiggum:
-export CHIEF_WIGGUM_HOME=/path/to/chief-wiggum
-
-# 3. Use from your target project directory (not chief-wiggum)
-claude /transcribe ~/recordings/client-call.mp4
-claude /plan-epic owner/repo
-claude /implement owner/repo#42
+git clone https://github.com/plwp/chief-wiggum.git
+cd chief-wiggum
+export CHIEF_WIGGUM_HOME="$PWD"
 ```
+
+`CHIEF_WIGGUM_HOME` tells the commands where your clone is. Add the export to your shell profile to keep it for the next terminal.
+
+### 2. The smallest thing you can run
+
+No account, API key or AI model is needed, and there is nothing to install:
+
+```bash
+python3 "$CHIEF_WIGGUM_HOME/scripts/debt_inventory.py" --repo . --out "$HOME/cw-first-run"
+```
+
+This reads the repository in the current directory and prints a list of repeated code, unused code, leftover TODO markers and weak tests, each with a file and line. The first run is on Chief Wiggum's own code. To try it on your project, `cd` there and run the same command. The full list is in `~/cw-first-run/debt.json`.
+
+Keep the `--out`: without it, the result is written into the project as `docs/quality/debt.json`. If Node.js is installed, the repeated-code check downloads the public `jscpd` tool from npm and runs it on your machine. Without Node.js that check is reported as not run.
+
+### 3. Use the commands in Claude Code
+
+You also need:
+
+- [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in
+- the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login` to an account that can read your project
+
+Set up Chief Wiggum's own Python environment once, then check it. On Debian or Ubuntu, `python3 -m venv` may ask you to install the `python3-venv` package first.
+
+```bash
+python3 -m venv ~/.chief-wiggum/venv
+~/.chief-wiggum/venv/bin/python -m pip install -e "$CHIEF_WIGGUM_HOME"
+~/.chief-wiggum/venv/bin/python "$CHIEF_WIGGUM_HOME/scripts/check_deps.py" --for core --provider claude-code
+```
+
+The last line of the check should say `0 missing`. Items marked `OPTIONAL` or `NOT SET` belong to steps you have not asked for yet.
+
+Then go to your project, choose to keep Chief Wiggum's records out of it, and start Claude Code with the commands loaded:
+
+```bash
+cd /path/to/your-project
+~/.chief-wiggum/venv/bin/python "$CHIEF_WIGGUM_HOME/scripts/artifacts.py" elect . --mode sidecar --backing local
+claude --add-dir "$CHIEF_WIGGUM_HOME"
+```
+
+Inside that session, start with `/adopt owner/repo`. It runs your project's own tests, so start Claude Code from a shell where they already work. It records which tests pass today and what is already untidy, outside your repository. `/create-issue`, `/plan-epic` and `/ship` also work with only the tools above.
+
+`--add-dir` loads the commands for that session and gives Claude Code access to the clone. It changes no settings file. To update later, run `git pull` in the clone.
+
+### 4. What the other steps need
+
+You do not need any of these to start. Each is needed only for the commands beside it.
+
+| Tool | Needed for |
+|------|------------|
+| [Codex CLI](https://github.com/openai/codex), signed in | The second model in `/seed`, `/architect`, `/implement`, `/implement-wave` and `/close-epic`. As configured, these stop without it. |
+| Google Cloud project with Vertex AI | The design critique in `/design` (`--skip-critique` leaves it out) |
+| Gemini CLI | `/stitch-audit` |
+| `ffmpeg` and `openai-whisper` | `/transcribe` |
+| An Anthropic API key and the `browser-use` package | Browser checks in `/implement` (`--skip-browser-use` leaves them out) |
+| `tmux` | The optional second Claude session used as an extra reviewer |
+
+Ask the checker which profiles a command uses, then pass its answer back to `check_deps.py`:
+
+```bash
+~/.chief-wiggum/venv/bin/python "$CHIEF_WIGGUM_HOME/scripts/check_deps.py" --recommend --workflow implement
+```
+
+Which model does which job is set in `config/providers.json`.
+
+## Using It at Work
+
+### What it writes into your project
+
+| | Default (`embedded`) | After `elect . --mode sidecar` |
+|---|---|---|
+| Epic contracts, test and quality records, debt lists | Committed under your project's `docs/` | Kept in `~/.chief-wiggum/meta/<owner>/<repo>/` on your machine |
+| Code, tests, and any CI file you accept | In your project | In your project |
+
+Run the `elect` line in step 3 **before** any other command. `artifacts.py show .` prints where records will go. [docs/sidecar.md](docs/sidecar.md) has the detail.
+
+Sidecar mode does not hide everything:
+
+- `/seed`, `/design`, `/architect`, `/business-consultant` and the tutorial commands still write some documents into the project, such as `docs/domain-context.md`, `docs/design/` and `docs/compliance/`. Read `git status` before you commit.
+- `/setup` can offer to add a CI file.
+- Issues, milestones, branches and pull requests are created on your project's GitHub, under your account. Commits and pull requests carry a line saying they were made with an AI system.
+
+Working copies, logs and caches go in `~/.chief-wiggum/`.
+
+### What it sends, and to whom
+
+Chief Wiggum has no server of its own and sends us nothing. The commands use the accounts you signed in with, so your employer's agreement with each provider is the one that applies. Check that you may send the project's code to a provider before you run a command that uses it.
+
+| Goes to | What | When |
+|---------|------|------|
+| Nobody | | The smallest run above. Its only download is `jscpd` from npm, when Node.js is installed. |
+| Anthropic | Whatever Claude Code reads: your prompts, tickets, code and command output | Every slash command |
+| OpenAI, through Codex | The ticket, the plan or the change, plus any file Codex opens in the checkout | `/seed`, `/architect`, `/implement`, `/implement-wave`, `/close-epic`, and as an optional extra in `/design` |
+| Google | Design screenshots and the critique prompt; for `/stitch-audit`, a summary of data fields and findings | `/design`, `/stitch-audit` |
+| OpenRouter, which passes it to the model's host | The text being checked and its evidence | Only if you store an `OPENROUTER_API_KEY`: the claim checker's optional third voice, or the `divergence` role when you ask for it |
+| OpenAI or ElevenLabs | The narration script | `/tutorial-video`, when you store that key |
+| GitHub | Issues, comments, branches and pull requests | Planning and shipping commands |
+
+`/transcribe` runs Whisper on your machine; the transcript is then read by Claude Code. `/reflect` drafts issues for **this public repository** and asks before filing them: do not approve one that describes a private project. API keys are kept in your system keyring.
+
+### Two people on one project
+
+Each person needs their own clone, their own setup from step 3, their own sign-ins, and access to the project on GitHub.
+
+- **Embedded mode** is the simpler choice for two people. The records are in the project, so both get them with `git pull`.
+- **Sidecar mode** keeps records on one machine. Nothing is shared for you, and `--backing git` only notes your intention: it does not create a repository. You can make `~/.chief-wiggum/meta/<owner>/<repo>/` a private git repository and have the second person clone it to the same place. Both need the same `origin` for the project, because the folder name comes from it. `docs/quality/ratchet.json` in that folder holds the first person's home directory in `epic_docs`; the second person must change it to their own, or the contract check finds nothing to compare.
+
+On GitHub Issues there is no lock on a ticket. Assign yourself before you start `/implement`, so two people do not run it on the same one.
+
+## Other Ways to Install
 
 ### Portable Skills
 
@@ -58,17 +160,17 @@ Harness-portable skills are stored under `skills/`. The umbrella **`skills/chief
 
 Install paths — the skill runs from the repo checkout (symlink the skill directory; do not copy, as the references are repo-relative symlinks):
 
-- **Claude Code** — point `commandDirs` at `.claude/commands` (above); the slash commands and the skill share the same workflow bodies.
+- **Claude Code** — start it with `--add-dir` (above); the slash commands and the skill share the same workflow bodies.
 - **Codex** — symlink the skill into Codex's skill discovery path:
   ```bash
-  ln -sfn ~/repos/chief-wiggum/skills/chief-wiggum ~/.codex/skills/chief-wiggum
+  ln -sfn "$CHIEF_WIGGUM_HOME"/skills/chief-wiggum ~/.codex/skills/chief-wiggum
   ```
 - **Generic skill-aware harness** — symlink `skills/chief-wiggum` into the harness's skill directory; it reads `SKILL.md` + `references/`.
 
 The standalone Claude interactive delegate skill installs the same way:
 
 ```bash
-ln -sfn ~/repos/chief-wiggum/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
+ln -sfn "$CHIEF_WIGGUM_HOME"/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
 python3 ~/.codex/skills/claude-interactive-delegate/scripts/claude_delegate.py start
 ```
 
@@ -111,6 +213,12 @@ See `AGENTS.md` and `docs/harnesses.md` for the portable core and adapter model.
 | `/adopt` | Brownfield entry for repos CW didn't build: shape survey → footprint election → real-test-run ratchet baseline + debt baseline → grandfathering with expiry → adoption record |
 | `/tutorial-video` | Narrated click-through tutorial video: script → recording → TTS narration → .mp4 + .srt |
 | `/update` | Refresh AI model IDs and library versions |
+| `/apply-pattern` | Install a registry pattern's contract pack into a project |
+| `/saas-gate` | Check security, tenant isolation, performance and observability against a running app |
+| `/ux-review` | Walk through a built product as each kind of user and report where it gets in the way |
+| `/business-consultant` | Unit economics and a pricing-model recommendation |
+| `/reflect` | Review how well the workflow served a finished project and draft improvement issues for this repository |
+| `/keep-going` | Stop a long Claude Code session from going idle |
 
 ### Portable Skills
 | Skill | Purpose |
@@ -276,8 +384,8 @@ graph TD
 ## Requirements
 
 - **Python >= 3.11**
-- GitHub CLI (`gh`) and `git` for the core workflow
-- Optional provider CLIs: Claude Code (`claude`), OpenAI Codex (`codex`), Google Gemini (`gemini`)
+- `git` for the smallest run; GitHub CLI (`gh`) and Claude Code (`claude`) for the commands
+- Provider CLIs for the multi-model steps: OpenAI Codex (`codex`), Google Gemini (`gemini`)
 - Optional delegate support: `tmux` for `$claude-interactive-delegate`
 - Optional transcription support: ffmpeg, openai-whisper
 - Secrets stored in system keyring (managed via `python3 scripts/keychain.py`)

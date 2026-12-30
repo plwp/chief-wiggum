@@ -12,21 +12,15 @@ For agents reading the repository directly, start with `AGENTS.md`. For Claude C
 
 ## Claude Code
 
-Claude Code uses the existing slash-command adapter:
-
-```json
-{
-  "commandDirs": ["~/repos/chief-wiggum/.claude/commands"]
-}
-```
-
-Run from the target repo:
+Claude Code loads the slash commands from a directory passed with `--add-dir`. Set `CHIEF_WIGGUM_HOME` to your clone, then start it from the target repo:
 
 ```bash
-claude /setup
-claude /plan-epic owner/repo
-claude /implement owner/repo#42
+export CHIEF_WIGGUM_HOME=/path/to/chief-wiggum
+cd /path/to/target-repo
+claude --add-dir "$CHIEF_WIGGUM_HOME"
 ```
+
+Then use `/setup`, `/plan-epic owner/repo` or `/implement owner/repo#42` in that session. Earlier versions of this page described a `commandDirs` setting. Claude Code has no such setting, and it loads nothing.
 
 `CLAUDE.md` remains the Claude Code adapter instructions file. Keep Claude-specific session behavior there or under `.claude/commands/`.
 
@@ -39,7 +33,7 @@ Every portable skill should keep durable behavior in files a generic agent can r
 Example Codex install:
 
 ```bash
-ln -sfn ~/repos/chief-wiggum/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
+ln -sfn "$CHIEF_WIGGUM_HOME"/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
 ```
 
 Other skill-aware harnesses should install or symlink the same `skills/<name>` directory using their native discovery path.

@@ -8,6 +8,8 @@ isolated Codex metadata, and `.claude/commands/` left intact.
 
 from __future__ import annotations
 
+import re
+import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -80,6 +82,24 @@ def test_codex_metadata_isolated():
 
 
 def test_readme_documents_install_paths():
-    readme = (REPO / "README.md").read_text().lower()
-    assert "commanddirs" in readme, "README must document the Claude Code command-dir install"
+    readme = (REPO / "README.md").read_text()
+    assert 'claude --add-dir "$CHIEF_WIGGUM_HOME"' in readme, "README must show how the commands load"
     assert "skills/chief-wiggum" in readme, "README must document the portable skill install"
+    # Claude Code has no `commandDirs` setting: it is ignored without an error,
+    # so a reader who follows it gets no commands and no reason (local#2334).
+    for doc in ("README.md", "CLAUDE.md"):
+        assert "commandDirs" not in (REPO / doc).read_text(), f"{doc} documents a setting that loads nothing"
+
+
+def test_readme_opens_with_the_project_description():
+    description = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["description"]
+    opening = (REPO / "README.md").read_text().split("\n\n")[1]
+    assert opening.startswith(description), "README opening and pyproject.toml must carry one sentence"
+
+
+def test_readme_names_only_commands_that_exist():
+    readme = (REPO / "README.md").read_text()
+    named = set(re.findall(r"`/([a-z][a-z-]*)[ `]", readme))
+    existing = {path.stem for path in (REPO / ".claude" / "commands").glob("*.md")}
+    assert named - existing == set(), f"README names commands that do not exist: {named - existing}"
+    assert existing - named == set(), f"README leaves out commands: {existing - named}"

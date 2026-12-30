@@ -102,10 +102,16 @@ def test_unknown_workflow_defaults_to_core():
 
 
 def test_recommend_workflows_include_direct_provider_usage():
-    # Workflows that call codex/gemini directly must surface those profiles.
+    # Workflows that call a provider must surface its profile, and only its own:
+    # asking for Gemini where no step uses it sends a new user to install and
+    # sign in to a tool they do not need (local#2334).
     assert set(check_deps.recommend_profiles(workflows=["implement"])) >= {
-        "core", "browser-validation", "codex", "gemini"
+        "core", "browser-validation", "codex"
     }
+    for workflow in ("seed", "architect", "implement", "implement-wave", "close-epic"):
+        profiles = check_deps.recommend_profiles(workflows=[workflow])
+        assert "codex" in profiles and "gemini" not in profiles, workflow
+    assert "vertex" in check_deps.recommend_profiles(workflows=["design"])
     assert "gemini" in check_deps.recommend_profiles(workflows=["stitch-audit"])
     # /design runs Playwright for screenshots.
     assert "browser-validation" in check_deps.recommend_profiles(workflows=["design"])

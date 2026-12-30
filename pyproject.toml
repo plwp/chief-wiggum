@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "chief-wiggum"
 version = "0.1.0"
-description = "Agentic SDLC orchestration for Claude Code"
+description = "Chief Wiggum is a set of Claude Code commands and Python checks that take software work from requirements to a reviewed pull request, with the tests written before the code."
 requires-python = ">=3.11"
 dependencies = [
   "jsonschema>=4.0",

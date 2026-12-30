@@ -146,12 +146,12 @@ Slash-command adapters in `.claude/commands/`, portable skills in `skills/`, Pyt
 
 ## Usage
 
-Skills are invoked from any target repo with chief-wiggum configured as a skill source (`.claude/settings.local.json`: `{ "commandDirs": ["~/repos/chief-wiggum/.claude/commands"] }`):
+Skills are invoked from any target repo by starting Claude Code there with `claude --add-dir "$CHIEF_WIGGUM_HOME"`, which loads `.claude/commands/` and `.claude/skills/` from this checkout.
 
 One file per `/command` under `.claude/commands/`; the listing (name and one-line description) is resident in every session, so it is not repeated here.
 
 Harness-portable skills live under `skills/`; install into Codex with a symlink:
 
 ```bash
-ln -sfn ~/repos/chief-wiggum/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
+ln -sfn "$CHIEF_WIGGUM_HOME"/skills/claude-interactive-delegate ~/.codex/skills/claude-interactive-delegate
 ```
