@@ -112,7 +112,7 @@
     }
   ],
   "generated_at": "2026-07-20T03:27:33.639266+00:00",
-  "repo": "/Users/patwork/repos/chief-wiggum",
+  "repo": "plwp/chief-wiggum",
   "summary": {
     "total_model_transitions": 15,
     "covered": 0,

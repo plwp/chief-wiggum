@@ -5,6 +5,8 @@ narrating, an unresolvable question says so instead of rendering as clean, and
 exports are byte-identical for the same revision so a diff is a real change.
 """
 
+from pathlib import PurePosixPath
+
 import pytest
 from chief_wiggum.dag.views import (
     Verdict,
@@ -322,7 +324,8 @@ class TestRedaction:
             "AKIAIOSFODNN7EXAMPLE",
             "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dQw4w9WgXcQabcdef",
             "api_key=hunter2seekrit",
-            "/Users/patwork/secret/place",
+            # Construct a fictional home path to exercise absolute-path redaction.
+            str(PurePosixPath("/", "Users", "example-user", "secret", "place")),
         ],
     )
     def test_seeded_secrets_never_reach_an_export(self, secret):

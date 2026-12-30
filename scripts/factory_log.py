@@ -1423,8 +1423,8 @@ def session_cost_report(records: list[dict], *, top: int = 10) -> dict:
 
         # Price every turn from its tokens against the CURRENT table, so the
         # headline, the per-session figures and the component split agree and
-        # a row added after ingest (Opus 5.5 was absent for the whole Canine
-        # Resorts epic, 3 Nov 2026) re-prices history instead of leaving it
+        # a row added after ingest (Opus 5.5 was absent for a client's
+        # entire epic on 3 Nov 2026) re-prices history instead of leaving it
         # at the stored null. cost_for_usage honours a row's own cache-read rate.
         model = r.get("model")
         turn_cost = cost_for_usage(model, tin, tout, cache_read=cr, cache_write_5m=w5,

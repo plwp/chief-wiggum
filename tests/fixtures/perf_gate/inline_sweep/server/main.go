@@ -1,8 +1,8 @@
 package main
 
 // Planted defect for the perf gate's self-test (chief-wiggum#524): the shape
-// of booking-forms #434 before its fix. GET /api/staff/{site}/bookings runs a
-// write-side sweep inline, one store write per item, under a 20 s deadline.
+// of a defect in a private booking repository. GET /api/staff/{site}/bookings
+// runs a write-side sweep inline, one store write per item, under a 20 s deadline.
 
 import "net/http"
 
