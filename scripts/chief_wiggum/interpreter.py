@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -134,6 +135,20 @@ def remediation(python: str, missing: Sequence[str]) -> str:
     return f"uv pip install --python {python} {' '.join(packages)}"
 
 
+def venv_setup_command() -> str:
+    """Create the managed runtime ``candidates()`` tries right after CW_PYTHON.
+
+    Needs neither uv nor write access to the system Python, which refuses
+    installs on current Debian, Ubuntu and Homebrew.
+    """
+    checkout = Path(__file__).resolve().parents[2]
+    venv = VENV_PYTHON.parent.parent
+    return (
+        f"python3 -m venv {shlex.quote(str(venv))} && "
+        f"{shlex.quote(str(VENV_PYTHON))} -m pip install -e {shlex.quote(str(checkout))}"
+    )
+
+
 def missing_dependency_message(module: str, python: str | None = None) -> str:
     """What a script should print instead of dying on an ImportError.
 
@@ -152,6 +167,8 @@ def missing_dependency_message(module: str, python: str | None = None) -> str:
         f"Missing dependency: {module}\n"
         f"  interpreter: {runtime}\n"
         f"  fix:         {remediation(runtime, [module])}\n"
+        "  or, without uv, give CW its own environment (README, step 3):\n"
+        f"               {venv_setup_command()}\n"
         "  or point CW at a working interpreter:\n"
         "               export CW_PYTHON=$(python3 scripts/env.py python)"
     )
@@ -266,6 +283,8 @@ def _failure_message(required: Sequence[str], considered: Sequence[Candidate]) -
         lines.append("")
         lines.append("Fix the closest candidate with:")
         lines.append(f"  {remediation(best.path, best.missing or required)}")
+        lines.append("Or, without uv, give CW its own environment (README, step 3):")
+        lines.append(f"  {venv_setup_command()}")
         lines.append(f"Or point CW at a working interpreter: export CW_PYTHON=/path/to/python")
     return "\n".join(lines)
 

@@ -7,19 +7,23 @@ a candidate missing something is never selected however convenient it is.
 """
 
 import json
+import shlex
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+CHECKOUT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(CHECKOUT / "scripts"))
 
 from chief_wiggum.interpreter import (  # noqa: E402
     PACKAGE_FOR_IMPORT,
     PROFILES,
+    VENV_PYTHON,
     Candidate,
     NoValidInterpreter,
+    missing_dependency_message,
     modules_for,
     probe,
     remediation,
@@ -105,6 +109,16 @@ class TestRemediation:
 
     def test_is_deterministic_and_deduplicated(self):
         assert remediation("/x", ["keyring", "keyring"]) == remediation("/x", ["keyring"])
+
+
+    def test_messages_offer_a_way_in_without_uv(self, tmp_path, monkeypatch):
+        """A new machine has no uv, and its system Python refuses installs (local#2334)."""
+        monkeypatch.setitem(PROFILES, "impossible", ("definitely_not_a_real_module_xyz",))
+        with pytest.raises(NoValidInterpreter) as excinfo:
+            resolve(["impossible"], use_cache=False, cache_path=tmp_path / "cache.json")
+        for message in (missing_dependency_message("keyring"), str(excinfo.value)):
+            assert f"python3 -m venv {VENV_PYTHON.parent.parent}" in message
+            assert f"{VENV_PYTHON} -m pip install -e {shlex.quote(str(CHECKOUT))}\n" in message
 
 
 # ---------------------------------------------------------------- resolving

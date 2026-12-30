@@ -86,6 +86,13 @@ WORKFLOW_REQUIREMENTS = {
         "pkgs": {"playwright"},
         "secrets": set(),  # OPENAI_API_KEY optional: `--engine say` is the offline fallback
     },
+    # Playwright alone, for workflows that take screenshots without driving
+    # browser-use (and so without its Anthropic key).
+    "playwright": {
+        "cmds": set(),
+        "pkgs": {"playwright"},
+        "secrets": set(),
+    },
     "browser": {
         "extends": {"browser-validation"},
         "cmds": set(),
@@ -404,13 +411,13 @@ PROVIDER_PROFILE = {
 # browser tooling. Additional provider roles passed to --role are merged on top.
 WORKFLOW_PROFILES = {
     "setup": ["core"],
-    "seed": ["core", "codex", "gemini"],
-    "design": ["core", "browser-validation", "codex", "gemini"],
-    "architect": ["core", "codex", "gemini"],
+    "seed": ["core", "codex"],
+    "design": ["core", "playwright", "vertex"],
+    "architect": ["core", "codex"],
     "plan-epic": ["core"],
-    "implement": ["core", "browser-validation", "codex", "gemini", "telemetry"],
-    "implement-wave": ["core", "browser-validation", "codex", "gemini", "telemetry"],
-    "close-epic": ["core", "codex", "gemini"],
+    "implement": ["core", "browser-validation", "codex", "telemetry"],
+    "implement-wave": ["core", "browser-validation", "codex", "telemetry"],
+    "close-epic": ["core", "codex", "gemini"],  # gemini: when its stitch audit has findings
     "create-issue": ["core"],
     "ship": ["core"],
     "transcribe": ["transcription"],
@@ -594,21 +601,6 @@ def main():
         # CW will run, which is not the one you invoked this with.
         print(f"      (this check is running under {sys.executable})")
 
-    # The skills still invoke a bare `python3`, so THAT is what actually
-    # executes CW's helpers today — not necessarily what `resolve()` picked.
-    # If they differ, a green report below describes an interpreter the
-    # workflows will not use, which is the #374 condition wearing a tick.
-    shell_python = shutil.which("python3")
-    if shell_python and os.path.realpath(shell_python) != os.path.realpath(runtime):
-        print(
-            f"{YELLOW}[WARN]{NC}  the skills invoke `python3`, which resolves to"
-            f" {shell_python}\n"
-            f"        but the checks below describe {runtime}. Until the skills"
-            " are migrated to\n"
-            "        `$(env.py python)`, the interpreter that actually runs CW"
-            " is the former.",
-            file=sys.stderr,
-        )
     check_python_pkg("keyring", "keyring", is_required("pkgs", "keyring", workflows),
                      python=runtime)
     check_python_pkg("whisper", "whisper", is_required("pkgs", "whisper", workflows),

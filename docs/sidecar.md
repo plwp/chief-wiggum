@@ -19,9 +19,15 @@ the resolver.
   existing repo keeps working unchanged): meta lives in `<target>/docs/`
   exactly as before.
 - **`sidecar`**: meta lives under `~/.chief-wiggum/meta/<owner>/<repo>/docs/`
-  with the **identical layout** beneath. Default backing is a private git
-  meta-repo (`--backing git`: history, cross-machine sync, PR-able contract
-  changes); `--backing local` is a plain directory with the same layout.
+  with the **identical layout** beneath. `--backing` records how you intend to
+  keep that directory: `git` (the default here) for a private git meta-repo,
+  `local` (the `/adopt` default) for a plain directory. It is a label. Neither
+  value creates a repository, commits or syncs; for `git`, run `git init` in
+  `~/.chief-wiggum/meta/<owner>/<repo>/` and push it somewhere private yourself.
+  `ratchet.json` there stores absolute paths under the first person's home
+  directory: `epic_docs`, and the `cmd` and `report` of each pytest or .NET
+  suite that `/adopt` baselined. A second person who clones the meta-repo must
+  replace every one with their own home directory, and not push that edit.
 
 The election is recorded **once per target, never in the target**:
 

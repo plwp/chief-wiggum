@@ -102,13 +102,29 @@ def test_unknown_workflow_defaults_to_core():
 
 
 def test_recommend_workflows_include_direct_provider_usage():
-    # Workflows that call codex/gemini directly must surface those profiles.
+    # Workflows that call a provider must surface its profile, and only its own:
+    # asking for Gemini where no step uses it sends a new user to install and
+    # sign in to a tool they do not need (local#2334).
     assert set(check_deps.recommend_profiles(workflows=["implement"])) >= {
-        "core", "browser-validation", "codex", "gemini"
+        "core", "browser-validation", "codex"
     }
+    for workflow in ("seed", "architect", "implement", "implement-wave"):
+        profiles = check_deps.recommend_profiles(workflows=[workflow])
+        assert "codex" in profiles and "gemini" not in profiles, workflow
     assert "gemini" in check_deps.recommend_profiles(workflows=["stitch-audit"])
-    # /design runs Playwright for screenshots.
-    assert "browser-validation" in check_deps.recommend_profiles(workflows=["design"])
+    # /close-epic runs the stitch-audit Gemini step when that audit has findings.
+    assert {"codex", "gemini"} <= set(check_deps.recommend_profiles(workflows=["close-epic"]))
+
+
+def test_design_asks_only_for_what_it_runs():
+    """/design takes Playwright screenshots and sends them to Vertex. It never
+    drives browser-use, so it needs no Anthropic key and no other AI CLI."""
+    profiles = check_deps.recommend_profiles(workflows=["design"])
+
+    assert "playwright" in check_deps.required_items("pkgs", profiles)
+    assert not {"browser-use", "langchain-anthropic"} & check_deps.required_items("pkgs", profiles)
+    assert check_deps.required_items("secrets", profiles) == {"GOOGLE_CLOUD_PROJECT"}
+    assert check_deps.required_items("cmds", profiles) == {"gh", "git"}
 
 
 def test_keep_going_workflow_is_mapped():
