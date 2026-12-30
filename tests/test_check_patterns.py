@@ -1,6 +1,8 @@
 """Tests for scripts/check_patterns.py."""
 
+import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -402,92 +404,113 @@ def test_dunning_half_is_flagged_aspirational():
         "issue #139 flags the dunning half aspirational — the invariant must say so")
 
 
-# --- #221: anonymization policy over the WHOLE patterns tree ------------------
+# --- Privacy guard for all tracked files -------------------------------------
 
-PRIVATE_NAME = re.compile(r"dogeared|dgrd|booking-forms|windamere|duplicat-rex|safetrail",
-                          re.IGNORECASE)
+# To register a client, private repository, employer or work project, enter the
+# name at a local prompt. Add the printed digest under the printed word count.
+# For aliases or alternate spellings, enter each one separately.
+#
+# python3 -c 'import getpass, hashlib, re; w = re.findall(r"[^\W_]+", getpass.getpass()); print(len(w), hashlib.sha256(" ".join(w).casefold().encode()).hexdigest())'
+#
+# The committed list lets public CI check every checkout without a secret.
+# Digests keep the names out of the source and diagnostics.
+_PRIVATE_NAME_WORD = re.compile(r"[^\W_]+")
+_PRIVATE_NAME_HASHES = {
+    1: {
+        "02499bfafea09cc5541d1cbe5114b2bd61ae080e7b41d2306b1dc2d7932c2e13",
+        "b29212afdf2e906afaf2a5acbd2c7d25e28612829f275f39f5ad34fd71a61c9b",
+        "cb63b82ce9f512e51b08add42ba58ca204901abc0df553fe5b90a51bff173d0d",
+        "ebbb1a49eb8b2def323e8238ac3db271b768bd1184d5b932a8bc02ef040b0a2c",
+    },
+    2: {
+        "07ad5f127338bc3c12012d84ef1ccbe5dd9012da72e4c6fcaec087154656da37",
+        "3aacc2bf2040e3bb8521d37935aa7915a2f079ca96db92866fedc1427021a5fd",
+        "9fbe277cb85243629c91e9dd51d550eeb2e7f6bcee68954c206253d87fe29324",
+        "c4ff05a67f2cceb0de4d0a7364ba2e91a83b5b661ef1ec28ae205f1255f80fb8",
+    },
+}
+_LOCAL_HOME_PATH = re.compile(
+    r"(?:/(?:home|users|root)/|[a-z]:(?:/|\\+)users(?:/|\\+))[\w.-]+",
+    re.IGNORECASE,
+)
 PATH_LIKE = re.compile(r":\d+|\.(go|ts|tsx|js|py|rb|java)\b")
 
-
-SCANNED_SUFFIXES = (".json", ".md", ".py", ".sh", ".yaml", ".yml", ".toml")
-
-# Path prefixes every whole-tree scan skips.
-#   docs/quality/ - append-only ratchet journal, never edited even to anonymize.
-#   .claude/worktrees/ - transient worktree checkouts of OTHER branches. They are
-#     untracked working state, not this repo's public surface, and scanning them
-#     makes the guard fail for anyone with a worktree open while reporting an
-#     exposure that does not exist on any branch. (chief-wiggum#396: deleting the
-#     worktrees "fixed" the failure locally but shipped nothing, so it recurred.)
-EXCLUDED_TREES = ("docs/quality/", ".claude/worktrees/")
+# Allow only the quality artifacts (including the append-only journal) and
+# Git's identity map, whose published addresses require an owner decision.
+# Untracked files and other local checkouts are outside git ls-files.
+_PRIVACY_EXCLUDED_TREE = "docs/quality/"
+_PRIVACY_EXCLUDED_FILE = ".mailmap"
 
 
-def _scan_for_private_names(root, exclude=(), suffixes=SCANNED_SUFFIXES):
-    """Walk `root` for text-ish files and flag any line matching PRIVATE_NAME.
-    `exclude` is a set of path prefixes (relative to the repo root) to skip —
-    e.g. docs/quality/, whose append-only ratchet journal must never be edited
-    even if a historical entry happens to name a private validation corpus."""
-    repo_root = SCRIPTS.parent
-    offenders = []
-    for f in sorted(root.rglob("*")):
-        if f.suffix not in suffixes or not f.is_file():
+def _private_name_offsets(text):
+    # Token windows catch names in case variants, hyphenated slugs and prose
+    # wrapped across comment lines.
+    matches = list(_PRIVATE_NAME_WORD.finditer(text))
+    words = [match.group().casefold() for match in matches]
+    for width, digests in _PRIVATE_NAME_HASHES.items():
+        for start in range(len(words) - width + 1):
+            candidate = " ".join(words[start:start + width]).encode()
+            if hashlib.sha256(candidate).hexdigest() in digests:
+                yield matches[start].start()
+
+
+def _home_path_offsets(text):
+    return (match.start() for match in _LOCAL_HOME_PATH.finditer(text))
+
+
+def _tracked_privacy_findings(match_offsets, trees=()):
+    root = SCRIPTS.parent
+    tracked = subprocess.run(
+        ["git", "ls-files", "--cached", "--deduplicate", "-z", "--", *trees],
+        cwd=root, check=True, capture_output=True,
+    ).stdout
+    assert tracked, "Git returned no tracked files for the privacy scan"
+    findings = []
+    for filename in map(os.fsdecode, tracked.split(b"\0")[:-1]):
+        if filename == _PRIVACY_EXCLUDED_FILE or filename.startswith(_PRIVACY_EXCLUDED_TREE):
             continue
-        rel = f.relative_to(repo_root)
-        if any(str(rel).startswith(ex) for ex in exclude):
-            continue
-        for i, line in enumerate(f.read_text().splitlines(), 1):
-            if PRIVATE_NAME.search(line):
-                offenders.append(f"{rel}:{i}: {line.strip()[:80]}")
-    return offenders
+        label = filename
+        if next(match_offsets(filename), None) is not None:
+            label = "<redacted tracked filename>"
+            findings.append(label)
+        path = root / filename
+        if path.is_symlink():
+            contents = os.readlink(path)
+        else:
+            contents = path.read_bytes().decode("utf-8", errors="surrogateescape")
+        lines = {contents.count("\n", 0, offset) + 1 for offset in match_offsets(contents)}
+        findings.extend(f"{label}:{line}" for line in sorted(lines))
+    return findings
 
 
+def _assert_no_private_names(trees=()):
+    assert _PRIVATE_NAME_HASHES and all(_PRIVATE_NAME_HASHES.values()), (
+        "The private-name digest list is missing or empty"
+    )
+    findings = _tracked_privacy_findings(_private_name_offsets, trees)
+    assert not findings, "Private names in tracked files:\n" + "\n".join(findings)
+
+
+# Keep the scoped checks and their case IDs for the quality ratchet.
 def test_patterns_tree_names_no_private_repos():
-    """The registry is public: no private repo/product name anywhere under
-    patterns/ (manifests, specs, stack profiles, bindings, registry indexes)."""
-    offenders = _scan_for_private_names(SCRIPTS.parent / "patterns")
-    assert offenders == [], "\n".join(offenders)
+    _assert_no_private_names(("patterns",))
 
 
 def test_docs_and_workflow_commands_name_no_private_repos():
-    """chief-wiggum#223: the prose war-stories under docs/, .claude/commands/,
-    and skills/ (which mirrors .claude/commands/ via symlinks) must not name
-    private products either — same policy as #221's patterns/ scrub, now
-    covering the whole public surface. `mcprelay` is deliberately excluded
-    from PRIVATE_NAME: it's plwp's open-core project and is itself public, so
-    naming it isn't an exposure. docs/quality/ is excluded because its
-    append-only ratchet journal is never edited, even to anonymize history."""
-    offenders = []
-    for tree in ("docs", ".claude/commands", "skills"):
-        offenders += _scan_for_private_names(SCRIPTS.parent / tree,
-                                               exclude=EXCLUDED_TREES)
-    assert offenders == [], "\n".join(offenders)
+    _assert_no_private_names(("docs", ".claude/commands", "skills"))
 
 
 def test_whole_public_tree_names_no_private_repos():
-    """chief-wiggum#223 (widened): the docs scrub is not enough — SOURCE files
-    leak private names too, in docstrings and comments.
+    _assert_no_private_names(("scripts", "tests", "templates", "patterns", "docs", ".claude", "skills"))
 
-    This caught three files added the very same day as the #223 scrub
-    (scripts/wave_lock.py, scripts/chief_wiggum/repo_lock.py,
-    tests/test_wave_lock.py), each citing a private product by name in a
-    "confirmed live" provenance note. The original guard walked only .json/.md,
-    so a .py docstring sailed straight past it — the guard's own coverage gap
-    was the reason the exposure could return.
 
-    Scanning source too closes that. Excludes: docs/quality/ (append-only
-    ratchet journal, never edited) and this file (it defines PRIVATE_NAME).
-    """
-    repo_root = SCRIPTS.parent
-    offenders = []
-    for tree in ("scripts", "tests", "templates", "patterns", "docs",
-                 ".claude", "skills"):
-        root = repo_root / tree
-        if not root.exists():
-            continue
-        offenders += _scan_for_private_names(root, exclude=EXCLUDED_TREES)
-    offenders = [o for o in offenders
-                 if not o.startswith("tests/test_check_patterns.py")]
-    assert offenders == [], (
-        "private product names in the public tree:\n" + "\n".join(offenders))
+def test_tracked_files_have_no_private_names():
+    _assert_no_private_names()
+
+
+def test_tracked_files_have_no_local_home_paths():
+    findings = _tracked_privacy_findings(_home_path_offsets)
+    assert not findings, "Local home paths in tracked files:\n" + "\n".join(findings)
 
 
 def test_all_manifest_private_provenance_is_path_free():

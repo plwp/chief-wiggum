@@ -109,7 +109,7 @@ def test_cost_for_usage_prefers_a_rows_own_cache_read_rate():
 
 
 def test_shipped_pricing_table_prices_the_5_5_generation():
-    """Every Opus 5.5 / Fable 5.1 turn of the Canine Resorts epic (3 Nov 2026) recorded
+    """Every Opus 5.5 / Fable 5.1 turn of a client's epic (3 Nov 2026) recorded
     cost_usd: null because these rows were absent; 1615 of 1978 turns went unpriced."""
     # 5.6 costs the same as 5.5 (pricing page, read 2026-12-23).
     assert factory_log.cost_for("claude-opus-5-6", 1_000_000, 1_000_000) == pytest.approx(24.0)
@@ -371,7 +371,7 @@ def test_cost_report_prices_an_unsplit_cache_write_at_the_1h_rate_and_says_so():
 def test_cost_report_headline_is_the_sum_of_its_components_at_current_prices():
     """The headline used the cost_usd stored at ingest (null for a model priced
     later), while the split re-priced from tokens: $80 headline over a $294
-    read line on the Canine Resorts epic (4 Nov 2026). Both now come from the
+    read line on a client's epic (4 Nov 2026). Both now come from the
     same per-turn pricing, with a row's own cache-read rate honoured."""
     recs = [{"event": "claude_code", "session_id": "s", "model": "claude-opus-5-5",
              "cache_write_1h": 0, "cache_write_5m": 0, "cache_read": 10_000_000,

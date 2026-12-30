@@ -75,7 +75,7 @@ S = {"type": "string"}
 SN = {"anyOf": [{"type": "string"}, {"type": "null"}]}
 LIST = {"type": "array", "items": S}
 LISTN = {"anyOf": [LIST, {"type": "null"}]}
-# dtd-cns docs/mcp-tools.md, Ticket #54: strict, no trimming or case folding.
+# The task service requires strict citations without trimming or case folding.
 CITE_RE = re.compile(r"[a-z0-9-]+/REQ-[0-9]+@[0-9a-f]{64}")
 BOOL = {"type": "boolean"}
 
