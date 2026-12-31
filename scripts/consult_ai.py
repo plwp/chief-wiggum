@@ -50,6 +50,7 @@ from providers import (
     DEFAULT_OPTIONAL_TIMEOUT_SECONDS,
     MIN_PROMPT_BYTES,
     Provider,
+    Role,
     load_config,
     load_lenses,
     optional_provider_timeout,
@@ -1655,7 +1656,8 @@ def _timeout_arg(value: str) -> int | None:
     return _positive_int(value)
 
 
-def main():
+def _build_arg_parser() -> argparse.ArgumentParser:
+    """The command line of ``consult_ai.py``."""
     parser = argparse.ArgumentParser(
         description="Consult an AI tool with a prompt.",
     )
@@ -1690,8 +1692,14 @@ def main():
     parser.add_argument("--disable-provider", action="append", default=[], help="Disable provider by name")
     parser.add_argument("--max-attempts", type=int, default=2, help="Total attempts for required providers in --role mode (incl. first try)")
     parser.add_argument("--min-bytes", type=int, default=20, help="Minimum substantive output size in --role mode")
-    args = parser.parse_args()
+    return parser
 
+
+def _resolve_target(
+    parser: argparse.ArgumentParser, args: argparse.Namespace,
+) -> tuple[str | None, str]:
+    """The tool to consult (``None`` in --role mode) and the prompt file
+    argument. A combination of arguments that makes no sense is a usage error."""
     if args.role:
         target = None
         prompt_file_arg = args.target_or_prompt
@@ -1706,7 +1714,13 @@ def main():
         parser.error("--role requires --output-dir")
     if args.role and args.output:
         parser.error("--role writes one file per provider and requires --output-dir, not -o/--output")
+    return target, prompt_file_arg
 
+
+def _assemble_prompt(prompt_file_arg: str, context: str | None) -> str:
+    """The prompt file plus any ``--context`` file. Exits 1 when the prompt
+    file is missing or the assembled prompt, stripped of outer whitespace, is
+    under ``MIN_PROMPT_BYTES`` bytes of UTF-8."""
     prompt_path = Path(prompt_file_arg)
     if not prompt_path.exists():
         print(f"Prompt file not found: {prompt_path}", file=sys.stderr)
@@ -1714,8 +1728,8 @@ def main():
 
     prompt = prompt_path.read_text()
 
-    if args.context:
-        ctx_path = Path(args.context)
+    if context:
+        ctx_path = Path(context)
         if ctx_path.exists():
             prompt += f"\n\n---\nContext:\n{ctx_path.read_text()}"
 
@@ -1732,131 +1746,193 @@ def main():
             file=sys.stderr,
         )
         sys.exit(1)
+    return prompt
 
-    if args.role:
-        config = load_config(Path(args.config))
-        errors = validate_config(
+
+def _exit_on_config_errors(errors) -> None:
+    """Print each config error and exit 1 when there is any."""
+    if errors:
+        for error in errors:
+            print(f"Config error: {error}", file=sys.stderr)
+        sys.exit(1)
+
+
+def _load_role_plan(args: argparse.Namespace):
+    """Load and validate the provider and lens configs and plan ``args.role``.
+    Returns ``(plan, lenses)``; exits 1 on a bad config, an unknown role or a
+    missing required provider."""
+    config = load_config(Path(args.config))
+    _exit_on_config_errors(validate_config(
+        config,
+        supported_tools=set(TOOLS),
+        supported_delegates={"claude-interactive"},
+    ))
+    lenses = load_lenses(Path(args.lenses_config))
+    _exit_on_config_errors(validate_lenses(config, lenses))
+    try:
+        plan = plan_role(
+            args.role,
             config,
-            supported_tools=set(TOOLS),
-            supported_delegates={"claude-interactive"},
+            enabled=set(args.enable_provider),
+            disabled=set(args.disable_provider),
         )
-        if errors:
-            for error in errors:
-                print(f"Config error: {error}", file=sys.stderr)
-            sys.exit(1)
-        lenses = load_lenses(Path(args.lenses_config))
-        lens_errors = validate_lenses(config, lenses)
-        if lens_errors:
-            for error in lens_errors:
-                print(f"Config error: {error}", file=sys.stderr)
-            sys.exit(1)
+    except KeyError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    if not plan.ok:
+        print(
+            f"Missing required providers for role {args.role}: {', '.join(plan.missing_required)}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    return plan, lenses
+
+
+def _unavailable_openrouter_providers(plan) -> dict[str, str]:
+    """Discover unavailable OpenRouter providers before submitting ANY worker.
+
+    The transport also rechecks immediately before each completion, so a
+    positive preflight is never cached across a later consult or retry."""
+    unavailable: dict[str, str] = {}
+    openrouter_names = [
+        p.name for p in (*plan.required, *plan.optional) if p.tool == "openrouter"
+    ]
+    if openrouter_names:
         try:
-            plan = plan_role(
-                args.role,
-                config,
-                enabled=set(args.enable_provider),
-                disabled=set(args.disable_provider),
-            )
-        except KeyError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
-            sys.exit(1)
-        if not plan.ok:
-            print(
-                f"Missing required providers for role {args.role}: {', '.join(plan.missing_required)}",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        # Discover unavailable OpenRouter providers before submitting ANY worker.
-        # The transport also rechecks immediately before each completion, so a
-        # positive preflight is never cached across a later consult or retry.
-        unavailable = {}
-        openrouter_names = [
-            p.name for p in (*plan.required, *plan.optional) if p.tool == "openrouter"
-        ]
-        if openrouter_names:
-            try:
-                api_key = get_secret("OPENROUTER_API_KEY")
-                if not api_key:
-                    raise OpenRouterFailure("credit_check_error", "OPENROUTER_API_KEY not in keyring; balance unverified")
-                check_openrouter_credit(api_key)
-            except RuntimeError as exc:
-                unavailable = dict.fromkeys(openrouter_names, str(exc))
-        # Run the quorum in parallel with retries + output validation, and write
-        # a manifest. Required providers must produce substantive output. Every
-        # provider gets the identical shared prompt; a provider mapped to a lens
-        # (config/providers.json role.lenses) additionally gets its charter
-        # appended (chief-wiggum#163) — the shared body itself never changes.
-        def execute(
-            provider: Provider, attempt: int = 1, previous_failure_kind: str | None = None,
-        ) -> tuple[str, Usage]:
-            provider_prompt = prompt_for_provider(plan.role, provider.name, prompt, lenses)
-            # An optional provider's delegate call is capped to a much shorter
-            # wall-clock than a required one (chief-wiggum#188): it's allowed to
-            # fail, so it should fail FAST rather than holding the whole role's
-            # quorum to claude-interactive's full 1800s budget. The required/optional
-            # decision is centralized in providers.optional_provider_timeout so the
-            # review pipeline caps the same way.
-            timeout_override = optional_provider_timeout(
-                plan.role, provider.name, DEFAULT_OPTIONAL_TIMEOUT_SECONDS
-            )
-            # chief-wiggum#330 AC3: a retry that follows a TIMEOUT-classified
-            # failure gets a reduced budget, not another full one — the
-            # `attempt`/`previous_failure_kind` context this function's own
-            # signature declares (see providers.execute_accepts_retry_context)
-            # is how providers._run_one_provider's retry loop tells us this.
-            if attempt > 1 and previous_failure_kind == "timeout":
-                tool_name = provider.tool if provider.type == "tool" else "claude-interactive"
-                timeout_override = reduced_retry_timeout(tool_name, timeout_override)
-            return consult_provider(
-                provider, provider_prompt, args.model, args.cwd,
-                ticket=args.ticket, timeout_override=timeout_override,
-            )
+            api_key = get_secret("OPENROUTER_API_KEY")
+            if not api_key:
+                raise OpenRouterFailure("credit_check_error", "OPENROUTER_API_KEY not in keyring; balance unverified")
+            check_openrouter_credit(api_key)
+        except RuntimeError as exc:
+            unavailable = dict.fromkeys(openrouter_names, str(exc))
+    return unavailable
 
-        manifest = run_role_quorum(
-            plan,
-            execute,
-            args.output_dir,
-            max_attempts=args.max_attempts,
-            min_bytes=args.min_bytes,
-            # chief-wiggum#319: the SHARED prompt (pre-lens) + lens map, so the
-            # quorum can also run the blindness check and attach it to the
-            # manifest. Passing the identical inputs prompt_for_provider was
-            # already called with above keeps the per-provider token estimate
-            # honest.
-            prompt=prompt,
-            lenses=lenses,
-            unavailable=unavailable,
+
+def _consult_role_provider(
+    provider: Provider, attempt: int = 1, previous_failure_kind: str | None = None,
+    *, role: Role, prompt: str, lenses: dict,
+    model: str | None, cwd: str | None, ticket: str | None,
+) -> tuple[str, Usage]:
+    """One attempt at one provider of a role quorum. Every provider gets the
+    identical shared prompt; a provider mapped to a lens
+    (config/providers.json role.lenses) additionally gets its charter
+    appended (chief-wiggum#163) — the shared body itself never changes."""
+    provider_prompt = prompt_for_provider(role, provider.name, prompt, lenses)
+    # An optional provider's delegate call is capped to a much shorter
+    # wall-clock than a required one (chief-wiggum#188): it's allowed to
+    # fail, so it should fail FAST rather than holding the whole role's
+    # quorum to claude-interactive's full 1800s budget. The required/optional
+    # decision is centralized in providers.optional_provider_timeout so the
+    # review pipeline caps the same way.
+    timeout_override = optional_provider_timeout(
+        role, provider.name, DEFAULT_OPTIONAL_TIMEOUT_SECONDS
+    )
+    # chief-wiggum#330 AC3: a retry that follows a TIMEOUT-classified
+    # failure gets a reduced budget, not another full one — the
+    # `attempt`/`previous_failure_kind` context this function's own
+    # signature declares (see providers.execute_accepts_retry_context)
+    # is how providers._run_one_provider's retry loop tells us this.
+    if attempt > 1 and previous_failure_kind == "timeout":
+        tool_name = provider.tool if provider.type == "tool" else "claude-interactive"
+        timeout_override = reduced_retry_timeout(tool_name, timeout_override)
+    return consult_provider(
+        provider, provider_prompt, model, cwd,
+        ticket=ticket, timeout_override=timeout_override,
+    )
+
+
+def _print_blindness_findings(report) -> None:
+    """Print each finding of a blindness report (if there is one) as a warning."""
+    if report is not None:
+        for finding in report.findings:
+            print(f"Warning: {finding.message}", file=sys.stderr)
+
+
+def _report_role_manifest(role: str, manifest) -> None:
+    """Print each provider's outcome and the quorum's warnings; exit 1 when
+    the quorum failed."""
+    for result in manifest.results:
+        if result.status == "ok":
+            print(f"OK: {result.name} response written to {result.path}")
+        elif result.required:
+            print(f"Error: required provider {result.name} failed: {result.error}", file=sys.stderr)
+        else:
+            print(f"Warning: optional provider {result.name} failed: {result.error}", file=sys.stderr)
+    # chief-wiggum#319: a quorum can report every required provider "ok"
+    # while one of them never read anything beyond its own prompt — report
+    # that loudly, on the same stderr stream as every other quorum warning,
+    # regardless of whether the overall quorum passes.
+    _print_blindness_findings(manifest.blindness)
+    # chief-wiggum#321: the image-shaped sibling of the above — a role
+    # that sends images composed with a provider that can't receive
+    # them. Structural, so this is populated even when ``manifest.blindness``
+    # is None (no ``prompt`` was passed for the token-floor check).
+    _print_blindness_findings(manifest.image_blindness)
+    if not manifest.ok:
+        print(
+            f"Role {role} quorum failed: {', '.join(manifest.failed_required)}",
+            file=sys.stderr,
         )
-        for result in manifest.results:
-            if result.status == "ok":
-                print(f"OK: {result.name} response written to {result.path}")
-            elif result.required:
-                print(f"Error: required provider {result.name} failed: {result.error}", file=sys.stderr)
-            else:
-                print(f"Warning: optional provider {result.name} failed: {result.error}", file=sys.stderr)
-        # chief-wiggum#319: a quorum can report every required provider "ok"
-        # while one of them never read anything beyond its own prompt — report
-        # that loudly, on the same stderr stream as every other quorum warning,
-        # regardless of whether the overall quorum passes.
-        if manifest.blindness is not None:
-            for finding in manifest.blindness.findings:
-                print(f"Warning: {finding.message}", file=sys.stderr)
-        # chief-wiggum#321: the image-shaped sibling of the above — a role
-        # that sends images composed with a provider that can't receive
-        # them. Structural, so this is populated even when ``manifest.blindness``
-        # is None (no ``prompt`` was passed for the token-floor check).
-        if manifest.image_blindness is not None:
-            for finding in manifest.image_blindness.findings:
-                print(f"Warning: {finding.message}", file=sys.stderr)
-        if not manifest.ok:
-            print(
-                f"Role {args.role} quorum failed: {', '.join(manifest.failed_required)}",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        return
+        sys.exit(1)
 
-    assert target is not None
+
+def _consult_role(args: argparse.Namespace, prompt: str) -> None:
+    """--role mode: run the role's quorum in parallel with retries + output
+    validation, and write a manifest. Required providers must produce
+    substantive output."""
+    plan, lenses = _load_role_plan(args)
+    unavailable = _unavailable_openrouter_providers(plan)
+    manifest = run_role_quorum(
+        plan,
+        functools.partial(
+            _consult_role_provider,
+            role=plan.role, prompt=prompt, lenses=lenses,
+            model=args.model, cwd=args.cwd, ticket=args.ticket,
+        ),
+        args.output_dir,
+        max_attempts=args.max_attempts,
+        min_bytes=args.min_bytes,
+        # chief-wiggum#319: the SHARED prompt (pre-lens) + lens map, so the
+        # quorum can also run the blindness check and attach it to the
+        # manifest. Passing the identical inputs prompt_for_provider was
+        # already called with above keeps the per-provider token estimate
+        # honest.
+        prompt=prompt,
+        lenses=lenses,
+        unavailable=unavailable,
+    )
+    _report_role_manifest(args.role, manifest)
+
+
+def _single_tool_failure_message(exc: Exception, target: str, effective_timeout: int) -> str:
+    """The words reported for a single-tool consult that raised ``exc``."""
+    if isinstance(exc, subprocess.TimeoutExpired):
+        return f"Timeout: {target} did not respond within {effective_timeout}s"
+    if isinstance(exc, subprocess.CalledProcessError):
+        # In --json mode a provider CLI can report its error via stdout (e.g.
+        # codex exec --json emits an {"type":"error",...} event there, not on
+        # stderr) — fall back to stdout so the message is never blank.
+        return f"Error calling {target}: {exc.stderr or exc.output or exc}"
+    return f"Error: {exc}"
+
+
+def _write_scope_report(scope_report: dict | None, out_path: Path | None) -> None:
+    """Put the repo read-scope audit beside the ``--output`` file, or on
+    stderr when there is none, whether the consult succeeded or failed.
+    No report, nothing written."""
+    if scope_report is not None:
+        report_json = json.dumps(scope_report, indent=2)
+        if out_path:
+            Path(str(out_path) + ".repo-scope.json").write_text(report_json + "\n")
+        else:
+            print("Repo read scope: " + report_json, file=sys.stderr)
+
+
+def _consult_single_tool(
+    parser: argparse.ArgumentParser, args: argparse.Namespace, target: str, prompt: str,
+) -> None:
+    """Single-tool mode: call ``target`` once and put its answer (or the
+    failure message, exiting 1) in ``--output`` or on the terminal."""
     if args.zdr and target != "openrouter":
         parser.error("--zdr applies only to the openrouter tool")
     fn = TOOLS[target]
@@ -1881,37 +1957,27 @@ def main():
             print(f"OK: {target} response written to {args.output}")
         else:
             print(output)
-    except subprocess.TimeoutExpired as e:
-        scope_report = getattr(e, "repo_scope", None)
-        msg = f"Timeout: {target} did not respond within {effective_timeout}s"
-        if out_path:
-            out_path.write_text(msg)
-        print(msg, file=sys.stderr)
-        sys.exit(1)
-    except subprocess.CalledProcessError as e:
-        scope_report = getattr(e, "repo_scope", None)
-        # In --json mode a provider CLI can report its error via stdout (e.g.
-        # codex exec --json emits an {"type":"error",...} event there, not on
-        # stderr) — fall back to stdout so the message is never blank.
-        msg = f"Error calling {target}: {e.stderr or e.output or e}"
-        if out_path:
-            out_path.write_text(msg)
-        print(msg, file=sys.stderr)
-        sys.exit(1)
     except Exception as e:
         scope_report = getattr(e, "repo_scope", None)
-        msg = f"Error: {e}"
+        msg = _single_tool_failure_message(e, target, effective_timeout)
         if out_path:
             out_path.write_text(msg)
         print(msg, file=sys.stderr)
         sys.exit(1)
     finally:
-        if scope_report is not None:
-            report_json = json.dumps(scope_report, indent=2)
-            if out_path:
-                Path(str(out_path) + ".repo-scope.json").write_text(report_json + "\n")
-            else:
-                print("Repo read scope: " + report_json, file=sys.stderr)
+        _write_scope_report(scope_report, out_path)
+
+
+def main():
+    parser = _build_arg_parser()
+    args = parser.parse_args()
+    target, prompt_file_arg = _resolve_target(parser, args)
+    prompt = _assemble_prompt(prompt_file_arg, args.context)
+    if args.role:
+        _consult_role(args, prompt)
+        return
+    assert target is not None
+    _consult_single_tool(parser, args, target, prompt)
 
 
 if __name__ == "__main__":
