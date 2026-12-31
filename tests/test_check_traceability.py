@@ -270,6 +270,29 @@ def test_undecodable_file_is_reported_as_unscanned_with_path(tmp_path):
     assert report.soundness_ok is True
 
 
+def test_check_orders_exclusion_review_and_scan_warnings(tmp_path):
+    epic = _epic_with_ctr(tmp_path)
+    src = _src_guarding_ctr(tmp_path)
+    (src / "broken.py").write_bytes(b"\xff" * 32)
+    (src / "legacy.php").write_text("<?php\n")
+    (src / "vendor.php").write_text("<?php\n")
+    review_input = tmp_path / "review-input.json"
+
+    report = ct.check(epic, src, exclude=["./vendor.php"], assumption_review_input=review_input)
+
+    assert [f["file"] for f in json.loads(review_input.read_text())["files"]] == ["contracts.md"]
+    assert report.unscanned == [
+        {"file": "broken.py", "reason": "undecodable: not valid UTF-8 or UTF-16 (binary?)"}
+    ]
+    assert report.warnings == [
+        "source paths explicitly excluded: vendor.php",
+        "Assumption review input written; the LLM review has not run yet.",
+        "1 file(s) could not be read during the scan (unscanned) — see the Unscanned files section",
+        "1 file(s) skipped: no emitter coverage for recognized-but-unsupported "
+        "extension(s) .php (1) — see config/languages.json",
+    ]
+
+
 def test_normal_utf8_repo_has_no_unscanned_noise(tmp_path):
     """Regression: an ordinary UTF-8 repo must not gain new unscanned entries
     or warnings from this change."""
@@ -741,6 +764,30 @@ def test_valid_justification_satisfies_coverage_and_renders_distinctly(tmp_path)
     assert r.invalid_justifications == []
 
 
+def test_justification_takes_precedence_over_grandfather_until_expiry(tmp_path):
+    epic = _epic_with_uncovered_ctr(tmp_path)
+    _write_justification(epic, expiry="2025-01-01")
+    grandfather = tmp_path / "grandfathered.json"
+    grandfather.write_text(json.dumps({"entries": [
+        {"id": "check_traceability:uncovered:CTR-order-002", "expiry": "2025-01-02",
+         "owner": "ops", "reason": "legacy"},
+    ]}))
+
+    active = ct.check(epic, grandfather_path=grandfather, today=date(2025, 1, 1))
+    assert [j["id"] for j in active.justified_contracts] == ["CTR-order-002"]
+    assert active.grandfathered_contracts == []
+    assert active.coverage_ok
+
+    expired = ct.check(epic, grandfather_path=grandfather, today=date(2025, 1, 2))
+    assert [j["id"] for j in expired.expired_justifications] == ["CTR-order-002"]
+    assert expired.grandfathered_contracts == [
+        {"id": "CTR-order-002", "gap": "uncovered", "expiry": "2025-01-02",
+         "owner": "ops", "reason": "legacy"}
+    ]
+    assert expired.uncovered_contracts == []
+    assert expired.untested_contracts == ["CTR-order-002"]
+
+
 def test_expired_justification_does_not_satisfy_coverage(tmp_path):
     epic = _epic_with_uncovered_ctr(tmp_path)
     _write_justification(epic, expiry="2000-01-01")
@@ -980,6 +1027,28 @@ def test_suspect_external_link_stops_satisfying_coverage_and_is_reported(tmp_pat
     assert out["suspect_contracts"] == ["CTR-order-001"]
     # The untouched verifies anchor still counts.
     assert out["untested_contracts"] == []
+
+
+def test_definition_and_symbol_drift_preserve_both_suspects(tmp_path, monkeypatch):
+    epic, src, store = _sidecar_target_with_external_links(tmp_path, monkeypatch)
+    (src / "extra.py").write_text("# @cw-trace ensures CTR-order-001\n")
+    links = tmp_path / "trace-links.json"
+    ct.write_links_sidecar(epic, src, links)
+    _epic_with_ctr(tmp_path, reworded=True)
+    (src / "order.py").write_text(_XL_CODE.replace("start_date <= end_date", "True"))
+
+    report = ct.check(epic, src, links_path=links, external_links_path=store)
+
+    definition, symbol = report.suspect_links
+    assert definition["file"] == "extra.py"
+    assert definition["definition_hash"] != definition["current_hash"]
+    assert symbol == {
+        "verb": "guards", "target": "CTR-order-001", "file": "order.py", "line": 1,
+        "symbol": "create_order", "source": "external-link-store",
+        "reason": "anchored symbol changed since this link was recorded",
+    }
+    assert report.suspect_contracts == ["CTR-order-001"]
+    assert report.coverage_ok
 
 
 def test_unresolved_external_link_is_surfaced_never_dropped(tmp_path, monkeypatch, capsys):
