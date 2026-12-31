@@ -82,6 +82,40 @@ def test_other_epic_ids_resolve_without_expanding_coverage(repository, capsys, l
     assert any("cannot originate from code" in f["reason"] for f in report["invalid_links"])
 
 
+def test_changed_scan_keeps_unchanged_customer_evidence_and_read_errors(repository):
+    repo, epic = repository
+    src = repo / "src"
+    src.mkdir()
+    record = ct.artifacts.Resolver.resolve(repo).customer_record()
+    record.write_text(json.dumps({"requirements": [
+        {"id": "REQ-1", "words": "Use delivery date.", "source": "brief", "status": "agreed"},
+    ]}))
+    (src / "test_inline.py").write_text(
+        "# @cw-trace verifies REQ-1 CTR-local-001\nassert fee(order_date=1) == 10\n"
+    )
+    (src / "test_external.py").write_text("def test_fee():\n    assert fee(order_date=2) == 10\n")
+    store = repo / "external-links.json"
+    ct.external_links.add_link(store, src, "test_external.py", "test_fee", "verifies",
+                               ["REQ-1"], use_lsp=False)
+    (src / "broken.py").write_bytes(b"\xff" * 32)
+    (src / "old.json").write_text('{"limit": 3}')
+    _git(repo, "add", "-A")
+    _git(repo, "-c", "user.name=Test", "-c", "user.email=test@example.com",
+         "commit", "-m", "baseline customer evidence")
+    (src / "new.json").write_text('{"limit": 4}')
+
+    report = ct.check(epic, src, target_root=repo, changed_since="HEAD",
+                      external_links_path=store, requirement_model=ct.customer_trace.self_test_model)
+
+    assert report.untested_contracts == ["CTR-local-001"]
+    assert report.unscanned == []
+    assert [c["file"] for c in report.unprovenanced_claims if c["origin"] == "source"] == ["new.json"]
+    customer = report.customer_trace
+    assert [r["file"] for r in customer["assertion_reviews"]] == ["test_inline.py", "test_external.py"]
+    assert customer["errors"] == ["broken.py: undecodable: not valid UTF-8 or UTF-16 (binary?)"]
+    assert customer["outcome"] == "error"
+
+
 @pytest.mark.parametrize("changed", [False, True])
 def test_exclusions_keep_fixture_bytes_and_neighbouring_findings(repository, capsys, changed):
     repo, epic = repository

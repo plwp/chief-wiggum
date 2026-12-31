@@ -94,7 +94,7 @@ from chief_wiggum import languages as cw_languages  # noqa: E402
 # build exactly one EpicModel per invocation and every extractor here reads
 # from it instead of re-walking — see chief_wiggum/epic_model.py's module
 # docstring for the two-views-of-defined-ids rationale.
-from chief_wiggum.epic_model import build_epic_model  # noqa: E402
+from chief_wiggum.epic_model import EpicModel, build_epic_model  # noqa: E402
 
 # Shared with check_single_writer.py: the hash-derived --scanner-version and
 # the git-native manifest helper behind --changed-since (#160). walk_source_files
@@ -965,6 +965,205 @@ def apply_grandfathers(
             report.grandfathered_contracts.append(record)
 
 
+def _changed_source_files(source_root: str | Path, changed_since: str) -> set[str]:
+    """Rebase the git manifest to the source boundary before filtering it.
+
+    This ticket-scoped scan includes unsupported extensions for warnings.
+    Full coverage checks must still scan the entire source tree.
+    """
+    root = _repository_root(source_root)
+    source = Path(source_root).resolve()
+    changed = changed_paths(root, changed_since)
+    relative_paths = {
+        (root / rel).relative_to(source).as_posix()
+        for rel in changed if (root / rel).is_relative_to(source)
+    }
+    return {rel for rel in relative_paths if _changed_since_predicate(rel)}
+
+
+def _scan_external_links(
+    external_links_path: str | Path, source_root: str | Path | None, exclude: list[str],
+) -> tuple[dict, list[Annotation]]:
+    """Re-anchor all links, admitting only verified entries to coverage."""
+    external = external_links.verify_links(
+        external_links_path, Path(source_root) if source_root else Path(".")
+    )
+    external = {
+        status: [e for e in entries if not _excluded(e["file"], exclude)]
+        for status, entries in external.items()
+    }
+    annotations = []
+    for entry in external["ok"]:
+        source_kind = classify_source_kind(entry["file"], Path(entry["file"]).suffix)
+        for cid in entry["ids"]:
+            ann = Annotation(
+                entry["verb"], canonical_id(cid), entry["file"],
+                entry.get("line", 0), source_kind,
+            )
+            annotations.append(ann)
+    return external, annotations
+
+
+def _customer_evidence(
+    root: Path, resolver: artifacts.Resolver, exclude: list[str],
+    epic_annotations: list[Annotation], external_annotations: list[Annotation],
+) -> tuple[dict[str, str], list[Annotation], list[str]]:
+    """Include unchanged verifying tests even during a ticket-scoped scan."""
+    texts = {}
+    read_errors = []
+    customer_annotations = list(epic_annotations)
+    try:
+        scope = artifacts.load_scope_file(resolver.scope_path())
+        for rel in walk_source_files(root):
+            if (not _file_predicate(rel) or _excluded(rel, exclude)
+                    or not artifacts.path_in_scope(scope, rel)):
+                continue
+            text, error = read_text_safe(root / rel)
+            if error:
+                read_errors.append(f"{rel}: {error}")
+                continue
+            texts[rel] = text
+            customer_annotations.extend(emit_source_annotations(rel, text, Path(rel).suffix))
+        customer_annotations.extend(external_annotations)
+    except (OSError, ValueError) as exc:
+        read_errors.append(f"customer source scan: {type(exc).__name__}")
+    return texts, customer_annotations, read_errors
+
+
+def _check_epic_assumptions(
+    report: TraceReport, epic_model: EpicModel,
+    assumption_review_input: str | Path | None, assumption_review_path: str | Path | None,
+) -> None:
+    ledger_file = epic_model.files.get("assumptions.json")
+    report.assumptions, report.assumption_errors = assumptions.load_ledger(
+        epic_model.root, text=ledger_file.text if ledger_file else None,
+    )
+    prose = {rel: file.text for rel, file in epic_model.files.items()
+             if Path(rel).suffix == ".md" and not file.is_justification}
+    reviewed = {}
+    if assumption_review_input is not None:
+        Path(assumption_review_input).write_text(json.dumps(assumptions.review_input(prose), indent=2) + "\n")
+        report.warnings.append("Assumption review input written; the LLM review has not run yet.")
+    if assumption_review_path is not None:
+        reviewed, review_warnings = assumptions.load_review(assumption_review_path, prose)
+        report.warnings.extend(review_warnings)
+    for rel, file in epic_model.files.items():
+        if rel != "assumptions.json" and not file.is_justification:
+            report.unprovenanced_claims.extend(
+                assumptions.emit_claims(rel, file.text, report.assumptions,
+                                        claim_spans=reviewed.get(rel))
+            )
+
+
+def _check_source_claims(
+    report: TraceReport, root: Path, epic_dir: str | Path, only_files: set[str] | None,
+) -> None:
+    resolver = artifacts.Resolver.resolve(root)
+    scope = artifacts.load_scope_file(resolver.scope_path())
+    candidates = sorted(only_files) if only_files is not None else walk_source_files(root)
+    for rel in candidates:
+        path = root / rel
+        if (not (_file_predicate(rel) or (path.suffix == ".json"
+                and not any(part in SKIP_PARTS for part in path.parts)))
+                or not artifacts.path_in_scope(scope, rel)
+                or path.resolve().is_relative_to(Path(epic_dir).resolve())):
+            continue
+        text, reason = read_text_safe(path)
+        if reason is None:
+            report.unprovenanced_claims.extend(
+                assumptions.emit_claims(rel, text, report.assumptions, source=True)
+            )
+
+
+def _add_scan_warnings(report: TraceReport, unsupported: dict[str, int]) -> None:
+    if report.unscanned:
+        # Never silent (#282): a file the scanner could not even read is
+        # visible with its path, same treatment as the unsupported-extension
+        # warning below — report-only, does not affect soundness_ok/coverage_ok.
+        report.warnings.append(
+            f"{len(report.unscanned)} file(s) could not be read during the scan (unscanned) — "
+            "see the Unscanned files section"
+        )
+    if unsupported:
+        # Coverage metadata (#162): a recognized-but-unsupported-language file is
+        # NEVER silently dropped — surfaced as an explicit warning, same as any
+        # other coverage gap this checker reports.
+        total = sum(unsupported.values())
+        detail = ", ".join(f"{ext} ({n})" for ext, n in sorted(unsupported.items()))
+        report.warnings.append(
+            f"{total} file(s) skipped: no emitter coverage for recognized-but-unsupported "
+            f"extension(s) {detail} — see config/languages.json"
+        )
+
+
+def _check_definition_links(report: TraceReport, links_path: str | Path, current_hashes: dict) -> None:
+    sidecar = load_sidecar(links_path)
+    if rehash_sidecar(sidecar, current_hashes):
+        write_sidecar(links_path, sidecar)
+    report.suspect_links = find_suspect_links(sidecar, current_hashes)
+    report.suspect_contracts = sorted({link["target"] for link in report.suspect_links})
+
+
+def _report_external_links(report: TraceReport, external: dict) -> None:
+    """Append symbol drift after definition drift and report unresolved anchors."""
+    for entry in external["suspect"]:
+        for cid in entry["ids"]:
+            report.suspect_links.append({
+                "verb": entry["verb"],
+                "target": canonical_id(cid),
+                "file": entry["file"],
+                "line": entry.get("line", 0),
+                "symbol": entry.get("symbol"),
+                "source": "external-link-store",
+                "reason": "anchored symbol changed since this link was recorded",
+            })
+    report.suspect_contracts = sorted(
+        set(report.suspect_contracts)
+        | {canonical_id(c) for e in external["suspect"] for c in e["ids"]}
+    )
+    for entry in external["unresolved"]:
+        report.warnings.append(
+            f"external link {entry.get('file')}::{entry.get('symbol')} "
+            f"({entry.get('verb')}) unresolved: {entry.get('reason')}"
+        )
+    # #313 item 3: a store with entries where NOT ONE anchors (ok/suspect
+    # both empty) is always a defect — the language tier is missing, or
+    # the recorded paths/symbols are wrong. Left as a warning, this looks
+    # identical to an honestly empty store (both report zero coverage
+    # contribution); the #289 outcome vocabulary this module already
+    # implements (applicability: inapplicable | error) is the same
+    # absence-reads-as-normal shape, so it is reused rather than inventing
+    # a parallel signal. This OVERRIDES applicable/inapplicable — a broken
+    # anchoring mechanism is a defect regardless of what else in the epic
+    # happens to already be measured.
+    total_external = sum(len(v) for v in external.values())
+    if external_links.store_applicability(external) == "error":
+        report.applicability = "error"
+        anchored = len(external["ok"]) + len(external["suspect"])
+        report.external_link_store_error = (
+            f"external link store has {total_external} entries and NONE "
+            f"anchored (anchored {anchored} of {total_external}) — a broken "
+            "instrument: the language tier is missing or the recorded "
+            "paths/symbols are wrong (chief-wiggum#313)"
+        )
+        report.warnings.append(report.external_link_store_error)
+
+
+def _apply_coverage_waivers(
+    report: TraceReport, epic_dir: str | Path, grandfather_path: str | Path | None, today: date | None,
+) -> None:
+    """Apply adoption waivers only to gaps left after epic justifications."""
+    justifications, invalid_justifications = load_justifications(epic_dir)
+    apply_justifications(report, justifications, invalid_justifications, today=today)
+
+    if grandfather_path is not None:
+        gf_entries, gf_warning = cw_grandfather.load_entries(grandfather_path)
+        if gf_warning:
+            report.warnings.append(gf_warning)
+        if gf_entries:
+            apply_grandfathers(report, gf_entries, today=today)
+
+
 def check(
     epic_dir: str | Path,
     source_root: str | Path | None = None,
@@ -1003,109 +1202,53 @@ def check(
     source population."""
     schema = schema or load_schema()
     exclude = _normalise_excludes(exclude)
-    # Single epic-tree walk (#326): one EpicModel replaces what used to be five
-    # independent rglob+read_text passes (extract_defined_ids,
-    # find_id_bearing_artifacts, scan_malformed_ids,
-    # extract_coverage_requirements, scan_epic_annotations) — every field below
-    # is read from it, never re-derived by calling those five functions again.
+    # Share a single epic-tree walk across coverage, assumption and link checks (#326).
     epic_model = build_epic_model(epic_dir)
+    target = target_root or source_root
     # REQ authority is the target's customer record, never a copied epic heading.
     defined = {rid: kind for rid, kind in epic_model.defined_ids.items() if kind != "REQ"}
     requirements, record_error = {}, None
-    if target_root or source_root:
-        resolver = artifacts.Resolver.resolve(target_root or source_root)
+    if target:
+        resolver = artifacts.Resolver.resolve(target)
         requirements, record_error = customer_trace.load_record(resolver.customer_record())
         defined.update(dict.fromkeys(requirements, "REQ"))
-    id_bearing = epic_model.id_bearing_artifacts
-    malformed = epic_model.malformed_ids
-    coverage_requirements = epic_model.coverage_requirements
-    # Contract->BR realizes links live in the epic docs; code/test links in source.
-    annotations = list(epic_model.epic_annotations)
+
+    source_annotations: list[Annotation] = []
     unsupported: dict[str, int] = {}
     unscanned: list[dict] = []
-    # #379 provenance: identity sets for the annotations that did NOT come from
-    # the epic docs. Declared up front so both branches below can add to them.
-    source_ann_ids: set[int] = set()
-    external_ann_ids: set[int] = set()
     only_files = None
     if source_root:
         if changed_since:
-            # Ticket-scoped speed-up ONLY — never used by /close-epic's coverage
-            # gate, which must see the whole repo to be authoritative. The
-            # predicate is widened with unsupported extensions so a changed
-            # .php/.cpp still triggers the coverage warning (scan_source
-            # filters back down through _file_predicate itself).
-            # The git manifest uses repository-relative paths, even when the
-            # requested source boundary is a subdirectory. Rebase before the
-            # source-relative selection and exclusion checks.
-            root = _repository_root(source_root)
-            source = Path(source_root).resolve()
-            changed = changed_paths(root, changed_since)
-            only_files = {
-                (root / rel).relative_to(source).as_posix()
-                for rel in changed if (root / rel).is_relative_to(source)
-            }
-            only_files = {rel for rel in only_files if _changed_since_predicate(rel)}
+            only_files = _changed_source_files(source_root, changed_since)
         source_annotations, unscanned = _scan_source_and_unscanned(
             source_root, only_files=only_files, exclude=exclude,
         )
-        # Identity of the SOURCE-derived annotations, for #379 provenance. Under
-        # --changed-since these are exactly the annotations in the diff.
-        source_ann_ids |= {id(a) for a in source_annotations}
-        annotations += source_annotations
         unsupported = unsupported_extension_counts(source_root, only_files=only_files, exclude=exclude)
+
     external = None
+    external_annotations: list[Annotation] = []
     if external_links_path is not None:
-        # Re-anchor every stored link against the CURRENT source. Only ok
-        # entries join the annotation set — they then face the exact same
-        # dangling/schema validation and coverage joins as in-source
-        # annotations (an external link to an undefined ID is dangling, an
-        # external `verifies` from a code-kind file obeys coverage_requires).
-        external = external_links.verify_links(
-            external_links_path, Path(source_root) if source_root else Path(".")
-        )
-        external = {
-            status: [e for e in entries if not _excluded(e["file"], exclude)]
-            for status, entries in external.items()
-        }
-        for entry in external["ok"]:
-            source_kind = classify_source_kind(entry["file"], Path(entry["file"]).suffix)
-            for cid in entry["ids"]:
-                ann = Annotation(
-                    entry["verb"], canonical_id(cid), entry["file"],
-                    entry.get("line", 0), source_kind,
-                )
-                external_ann_ids.add(id(ann))
-                annotations.append(ann)
+        external, external_annotations = _scan_external_links(external_links_path, source_root, exclude)
+
+    # Keep the annotation objects intact so findings retain their origin (#379).
     report = build_report(
-        defined, annotations, schema, coverage_requirements=coverage_requirements,
-        id_bearing_artifacts=id_bearing, malformed_ids=malformed,
-        source_annotations=source_ann_ids, external_annotations=external_ann_ids,
-        repository_ids=_repository_ids(epic_dir, target_root or source_root),
+        defined, [*epic_model.epic_annotations, *source_annotations, *external_annotations], schema,
+        coverage_requirements=epic_model.coverage_requirements,
+        id_bearing_artifacts=epic_model.id_bearing_artifacts, malformed_ids=epic_model.malformed_ids,
+        source_annotations={id(a) for a in source_annotations},
+        external_annotations={id(a) for a in external_annotations},
+        repository_ids=_repository_ids(epic_dir, target),
     )
     if exclude:
         report.warnings.append("source paths explicitly excluded: " + ", ".join(exclude))
+
     if source_root:
-        # Customer coverage always needs the entire in-scope source tree, even
-        # when the epic's ticket-scoped scan uses --changed-since. Otherwise an
-        # unchanged verifying test would be falsely reported as absent.
-        texts, read_errors, customer_annotations = {}, [], list(epic_model.epic_annotations)
         if requirements:
-            try:
-                scope = artifacts.load_scope_file(resolver.scope_path())
-                for rel in walk_source_files(Path(source_root)):
-                    if (not _file_predicate(rel) or _excluded(rel, exclude)
-                            or not artifacts.path_in_scope(scope, rel)):
-                        continue
-                    text, error = read_text_safe(Path(source_root) / rel)
-                    if error:
-                        read_errors.append(f"{rel}: {error}")
-                        continue
-                    texts[rel] = text
-                    customer_annotations.extend(emit_source_annotations(rel, text, Path(rel).suffix))
-                customer_annotations.extend(a for a in annotations if id(a) in external_ann_ids)
-            except (OSError, ValueError) as exc:
-                read_errors.append(f"customer source scan: {type(exc).__name__}")
+            texts, customer_annotations, read_errors = _customer_evidence(
+                Path(source_root), resolver, exclude, epic_model.epic_annotations, external_annotations,
+            )
+        else:
+            texts, customer_annotations, read_errors = {}, list(epic_model.epic_annotations), []
         report.customer_trace = customer_trace.review(
             requirements, record_error, customer_annotations, texts,
             model=requirement_model,
@@ -1113,129 +1256,19 @@ def check(
         if read_errors:
             report.customer_trace["errors"].extend(read_errors)
             report.customer_trace["outcome"] = "error"
+
     report.unscanned = unscanned
-    ledger_file = epic_model.files.get("assumptions.json")
-    report.assumptions, report.assumption_errors = assumptions.load_ledger(
-        epic_dir, text=ledger_file.text if ledger_file else None,
-    )
-    prose = {rel: file.text for rel, file in epic_model.files.items()
-             if Path(rel).suffix == ".md" and not file.is_justification}
-    reviewed = {}
-    if assumption_review_input is not None:
-        Path(assumption_review_input).write_text(json.dumps(assumptions.review_input(prose), indent=2) + "\n")
-        report.warnings.append("Assumption review input written; the LLM review has not run yet.")
-    if assumption_review_path is not None:
-        reviewed, review_warnings = assumptions.load_review(assumption_review_path, prose)
-        report.warnings.extend(review_warnings)
-    for rel, file in epic_model.files.items():
-        if rel != "assumptions.json" and not file.is_justification:
-            report.unprovenanced_claims.extend(
-                assumptions.emit_claims(rel, file.text, report.assumptions,
-                                        claim_spans=reviewed.get(rel))
-            )
+    _check_epic_assumptions(report, epic_model, assumption_review_input, assumption_review_path)
     if source_root:
-        root = Path(source_root)
-        resolver = artifacts.Resolver.resolve(root)
-        scope = artifacts.load_scope_file(resolver.scope_path())
-        candidates = sorted(only_files) if only_files is not None else walk_source_files(root)
-        for rel in candidates:
-            path = root / rel
-            if (not (_file_predicate(rel) or (path.suffix == ".json"
-                    and not any(part in SKIP_PARTS for part in path.parts)))
-                    or not artifacts.path_in_scope(scope, rel)
-                    or path.resolve().is_relative_to(Path(epic_dir).resolve())):
-                continue
-            text, reason = read_text_safe(path)
-            if reason is None:
-                report.unprovenanced_claims.extend(
-                    assumptions.emit_claims(rel, text, report.assumptions, source=True)
-                )
-    if unscanned:
-        # Never silent (#282): a file the scanner could not even read is
-        # visible with its path, same treatment as the unsupported-extension
-        # warning below — report-only, does not affect soundness_ok/coverage_ok.
-        report.warnings.append(
-            f"{len(unscanned)} file(s) could not be read during the scan (unscanned) — "
-            "see the Unscanned files section"
-        )
-    if unsupported:
-        # Coverage metadata (#162): a recognized-but-unsupported-language file is
-        # NEVER silently dropped — surfaced as an explicit warning, same as any
-        # other coverage gap this checker reports.
-        total = sum(unsupported.values())
-        detail = ", ".join(f"{ext} ({n})" for ext, n in sorted(unsupported.items()))
-        report.warnings.append(
-            f"{total} file(s) skipped: no emitter coverage for recognized-but-unsupported "
-            f"extension(s) {detail} — see config/languages.json"
-        )
+        _check_source_claims(report, Path(source_root), epic_dir, only_files)
+    _add_scan_warnings(report, unsupported)
 
     if links_path is not None:
-        # Reuse the SAME EpicModel built at the top of check() (#326) — this
-        # used to be a second independent hash_epic_definitions() walk of the
-        # epic dir on every call that passes --links (i.e. every normal run).
-        current_hashes = epic_model.definition_hashes
-        sidecar = load_sidecar(links_path)
-        if rehash_sidecar(sidecar, current_hashes):
-            write_sidecar(links_path, sidecar)
-        report.suspect_links = find_suspect_links(sidecar, current_hashes)
-        report.suspect_contracts = sorted({link["target"] for link in report.suspect_links})
-
+        _check_definition_links(report, links_path, epic_model.definition_hashes)
     if external is not None:
-        # Suspect external links (anchored-symbol hash drift) are surfaced with
-        # the definition-drift suspects — AFTER the links_path block, which
-        # (re)assigns report.suspect_links. They never satisfy coverage: their
-        # entries were excluded from the annotation merge above.
-        for entry in external["suspect"]:
-            for cid in entry["ids"]:
-                report.suspect_links.append({
-                    "verb": entry["verb"],
-                    "target": canonical_id(cid),
-                    "file": entry["file"],
-                    "line": entry.get("line", 0),
-                    "symbol": entry.get("symbol"),
-                    "source": "external-link-store",
-                    "reason": "anchored symbol changed since this link was recorded",
-                })
-        report.suspect_contracts = sorted(
-            set(report.suspect_contracts)
-            | {canonical_id(c) for e in external["suspect"] for c in e["ids"]}
-        )
-        for entry in external["unresolved"]:
-            report.warnings.append(
-                f"external link {entry.get('file')}::{entry.get('symbol')} "
-                f"({entry.get('verb')}) unresolved: {entry.get('reason')}"
-            )
-        # #313 item 3: a store with entries where NOT ONE anchors (ok/suspect
-        # both empty) is always a defect — the language tier is missing, or
-        # the recorded paths/symbols are wrong. Left as a warning, this looks
-        # identical to an honestly empty store (both report zero coverage
-        # contribution); the #289 outcome vocabulary this module already
-        # implements (applicability: inapplicable | error) is the same
-        # absence-reads-as-normal shape, so it is reused rather than inventing
-        # a parallel signal. This OVERRIDES applicable/inapplicable — a broken
-        # anchoring mechanism is a defect regardless of what else in the epic
-        # happens to already be measured.
-        total_external = sum(len(v) for v in external.values())
-        if external_links.store_applicability(external) == "error":
-            report.applicability = "error"
-            anchored = len(external["ok"]) + len(external["suspect"])
-            report.external_link_store_error = (
-                f"external link store has {total_external} entries and NONE "
-                f"anchored (anchored {anchored} of {total_external}) — a broken "
-                "instrument: the language tier is missing or the recorded "
-                "paths/symbols are wrong (chief-wiggum#313)"
-            )
-            report.warnings.append(report.external_link_store_error)
+        _report_external_links(report, external)
 
-    justifications, invalid_justifications = load_justifications(epic_dir)
-    apply_justifications(report, justifications, invalid_justifications, today=today)
-
-    if grandfather_path is not None:
-        gf_entries, gf_warning = cw_grandfather.load_entries(grandfather_path)
-        if gf_warning:
-            report.warnings.append(gf_warning)
-        if gf_entries:
-            apply_grandfathers(report, gf_entries, today=today)
+    _apply_coverage_waivers(report, epic_dir, grandfather_path, today)
     return report
 
 
