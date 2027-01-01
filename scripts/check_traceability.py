@@ -1599,7 +1599,7 @@ def self_test() -> int:
     return 1 if failures else 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Traceability graph checker (TIM/DbC)")
     parser.add_argument(
         "epic_dir", nargs="?", default=None,
@@ -1692,31 +1692,26 @@ def main(argv: list[str] | None = None) -> int:
         help="Replay the seeded defects and the clean corpus; exit 1 unless every planted "
         "break fires and the clean corpus stays clean. No epic_dir needed.",
     )
-    args = parser.parse_args(argv)
+    return parser
 
-    if args.scanner_version:
-        print(_scanner_version())
-        return 0
-    if args.self_test:
-        return self_test()
 
-    if args.no_cache:
-        os.environ[findings_cache.NO_CACHE_ENV] = "1"
-
+def _resolve_cli_epic_dir(args: argparse.Namespace) -> str | None:
+    """Validate the scan arguments and resolve the epic directory."""
     if args.target and args.gate == "requirements":
         print("Error: --gate requirements requires --source; --target resolves definitions only",
               file=sys.stderr)
-        return 2
+        return None
 
     if not args.epic_dir and not args.source:
         print("Error: epic_dir is required unless --source or --scanner-version is given", file=sys.stderr)
-        return 2
+        return None
 
-    if args.epic_dir is None:
-        args.epic_dir = str(artifacts.Resolver.resolve(args.source).epics_dir())
-    elif not Path(args.epic_dir).exists():
-        print(f"Error: epic dir not found: {args.epic_dir}", file=sys.stderr)
-        return 2
+    epic_dir = args.epic_dir
+    if epic_dir is None:
+        epic_dir = str(artifacts.Resolver.resolve(args.source).epics_dir())
+    elif not Path(epic_dir).exists():
+        print(f"Error: epic dir not found: {epic_dir}", file=sys.stderr)
+        return None
 
     if args.gate_scope == GATE_SCOPE_CHANGED and not args.changed_since:
         # Without --changed-since the source scan is the WHOLE repo, so
@@ -1728,7 +1723,7 @@ def main(argv: list[str] | None = None) -> int:
             "(chief-wiggum#379)",
             file=sys.stderr,
         )
-        return 2
+        return None
     if args.gate_scope == GATE_SCOPE_CHANGED and args.gate in ("coverage", "requirements"):
         # Coverage under a partial scan is meaningless in EITHER direction —
         # every untouched contract looks uncovered. --changed-since already
@@ -1739,7 +1734,7 @@ def main(argv: list[str] | None = None) -> int:
             "partial scan is not meaningful (chief-wiggum#379)",
             file=sys.stderr,
         )
-        return 2
+        return None
     if args.write_links and args.changed_since:
         print(
             "Error: --write-links cannot be combined with --changed-since — the sidecar is the "
@@ -1747,14 +1742,11 @@ def main(argv: list[str] | None = None) -> int:
             "scan would silently drop validated links for unchanged files",
             file=sys.stderr,
         )
-        return 2
+        return None
+    return epic_dir
 
-    try:
-        schema = load_schema(Path(args.schema))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"Error: cannot load TIM schema: {exc}", file=sys.stderr)
-        return 2
 
+def _resolve_cli_paths(args: argparse.Namespace) -> tuple[Path, Path | None, Path]:
     source_root = Path(args.source or args.target or ".")
     resolver = artifacts.Resolver.resolve(source_root)
     if args.links:
@@ -1780,9 +1772,124 @@ def main(argv: list[str] | None = None) -> int:
         # (#215). Missing file degrades to graceful absence inside check().
         grandfather_path = resolver.meta_root / cw_grandfather.GRANDFATHER_RELPATH
 
+    return links_path, external_links_path, grandfather_path
+
+
+def _write_cli_links(
+    args: argparse.Namespace, report: TraceReport, epic_dir: str, links_path: Path,
+) -> None:
+    gate_passed = (
+        # #281: never record a sidecar of "validated" links from a scan
+        # that saw nothing — a broken instrument is never a validated
+        # state, --gate or not.
+        report.applicability != "error"
+        and (args.gate is None
+             or (args.gate == "soundness" and report.soundness_ok_for_scope(args.gate_scope))
+             or (args.gate == "coverage" and report.coverage_ok)
+             or (args.gate == "requirements" and report.customer_trace["outcome"] == "pass"))
+    )
+    if gate_passed:
+        write_links_sidecar(epic_dir, args.source, links_path, exclude=args.exclude)
+    else:
+        print(
+            f"check_traceability: --write-links skipped — --gate {args.gate} did not pass "
+            "(sidecar left untouched)",
+            file=sys.stderr,
+        )
+
+
+def _emit_cli_telemetry(report: TraceReport, epic_dir: str) -> None:
+    try:  # factory telemetry; no-op unless enabled, never breaks the gate
+        _here = os.path.dirname(os.path.abspath(__file__))
+        if _here not in sys.path:
+            sys.path.insert(0, _here)
+        from factory_log import emit_gate
+        caught = (len(report.orphan_business_rules) + len(report.uncovered_contracts)
+                  + len(report.untested_contracts) + len(report.dangling)
+                  + len(report.invalid_links) + len(report.malformed_ids)
+                  + len(report.unparsed_artifacts))
+        emit_gate("check_traceability", "fail" if caught else "pass",
+                  caught=caught, repo=_repo_from_epic_dir(epic_dir))
+    except Exception:
+        pass
+
+
+def _cli_gate_exit_code(report: TraceReport, gate: str | None, gate_scope: str) -> int:
+    # Vacuous-pass fix (#213 Phase E, tightened by F9): a gate run with ZERO
+    # contracts defined still exits per the unchanged soundness/coverage
+    # semantics below — changing exit codes would break existing pipelines —
+    # but it must never be a silent identical green: the banner prints and the
+    # JSON carries "applicability": "inapplicable" so a wrapper skill can
+    # distinguish. Annotations without definitions are dangling (soundness),
+    # so --gate soundness still fails on them; coverage alone is the vacuous
+    # surface.
+    if gate and report.applicability == "inapplicable":
+        print(
+            "check_traceability: INAPPLICABLE — no contracts defined; "
+            f"--gate {gate} has nothing to hold over "
+            "(inapplicable, not passing)",
+            file=sys.stderr,
+        )
+
+    # #281: a BROKEN measurement fails EITHER gate. "The scanner parsed
+    # nothing" is not a clean soundness result and not a clean coverage
+    # result — it is the absence of a result. Exit stays in the uniform 0/1/2
+    # contract every gate shares (docs/gate-rollout.md); the state is carried
+    # by the banner and by "applicability": "error" / "outcome": "error" in
+    # the JSON.
+    if gate == "requirements":
+        return int(report.customer_trace["outcome"] in ("findings", "error"))
+    if gate and report.applicability == "error" and report.external_link_store_error:
+        print(
+            f"check_traceability: ERROR — {report.external_link_store_error}; "
+            f"--gate {gate} measured nothing usable from the external store "
+            "(FAILURE, not a pass).",
+            file=sys.stderr,
+        )
+        return 1
+    if gate and report.applicability == "error":
+        print(
+            "check_traceability: ERROR — "
+            f"{report.id_bearing_artifacts_scanned} epic artifact(s) present but ZERO stable "
+            f"IDs parsed; --gate {gate} measured nothing (FAILURE, not a pass). "
+            "Stable IDs are KIND-SLUG-NNN, e.g. INV-order-001 (chief-wiggum#281)",
+            file=sys.stderr,
+        )
+        return 1
+
+    if gate == "soundness" and not report.soundness_ok_for_scope(gate_scope):
+        return 1
+    if gate == "coverage" and not report.coverage_ok:
+        return 1
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_cli_parser().parse_args(argv)
+
+    if args.scanner_version:
+        print(_scanner_version())
+        return 0
+    if args.self_test:
+        return self_test()
+
+    if args.no_cache:
+        os.environ[findings_cache.NO_CACHE_ENV] = "1"
+
+    epic_dir = _resolve_cli_epic_dir(args)
+    if epic_dir is None:
+        return 2
+
+    try:
+        schema = load_schema(Path(args.schema))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Error: cannot load TIM schema: {exc}", file=sys.stderr)
+        return 2
+
+    links_path, external_links_path, grandfather_path = _resolve_cli_paths(args)
     try:
         report = check(
-            args.epic_dir, args.source, schema=schema, changed_since=args.changed_since,
+            epic_dir, args.source, schema=schema, changed_since=args.changed_since,
             links_path=links_path, external_links_path=external_links_path,
             grandfather_path=grandfather_path,
             exclude=args.exclude,
@@ -1805,86 +1912,10 @@ def main(argv: list[str] | None = None) -> int:
         print(render_markdown(report, gate_scope=args.gate_scope))
 
     if args.write_links:
-        gate_passed = (
-            # #281: never record a sidecar of "validated" links from a scan
-            # that saw nothing — a broken instrument is never a validated
-            # state, --gate or not.
-            report.applicability != "error"
-            and (args.gate is None
-                 or (args.gate == "soundness" and report.soundness_ok_for_scope(args.gate_scope))
-                 or (args.gate == "coverage" and report.coverage_ok)
-                 or (args.gate == "requirements" and report.customer_trace["outcome"] == "pass"))
-        )
-        if gate_passed:
-            write_links_sidecar(args.epic_dir, args.source, links_path, exclude=args.exclude)
-        else:
-            print(
-                f"check_traceability: --write-links skipped — --gate {args.gate} did not pass "
-                "(sidecar left untouched)",
-                file=sys.stderr,
-            )
+        _write_cli_links(args, report, epic_dir, links_path)
 
-    try:  # factory telemetry; no-op unless enabled, never breaks the gate
-        _here = os.path.dirname(os.path.abspath(__file__))
-        if _here not in sys.path:
-            sys.path.insert(0, _here)
-        from factory_log import emit_gate
-        caught = (len(report.orphan_business_rules) + len(report.uncovered_contracts)
-                  + len(report.untested_contracts) + len(report.dangling)
-                  + len(report.invalid_links) + len(report.malformed_ids)
-                  + len(report.unparsed_artifacts))
-        emit_gate("check_traceability", "fail" if caught else "pass",
-                  caught=caught, repo=_repo_from_epic_dir(args.epic_dir))
-    except Exception:
-        pass
-
-    # Vacuous-pass fix (#213 Phase E, tightened by F9): a gate run with ZERO
-    # contracts defined still exits per the unchanged soundness/coverage
-    # semantics below — changing exit codes would break existing pipelines —
-    # but it must never be a silent identical green: the banner prints and the
-    # JSON carries "applicability": "inapplicable" so a wrapper skill can
-    # distinguish. Annotations without definitions are dangling (soundness),
-    # so --gate soundness still fails on them; coverage alone is the vacuous
-    # surface.
-    if args.gate and report.applicability == "inapplicable":
-        print(
-            "check_traceability: INAPPLICABLE — no contracts defined; "
-            f"--gate {args.gate} has nothing to hold over "
-            "(inapplicable, not passing)",
-            file=sys.stderr,
-        )
-
-    # #281: a BROKEN measurement fails EITHER gate. "The scanner parsed
-    # nothing" is not a clean soundness result and not a clean coverage
-    # result — it is the absence of a result. Exit stays in the uniform 0/1/2
-    # contract every gate shares (docs/gate-rollout.md); the state is carried
-    # by the banner and by "applicability": "error" / "outcome": "error" in
-    # the JSON.
-    if args.gate == "requirements":
-        return int(report.customer_trace["outcome"] in ("findings", "error"))
-    if args.gate and report.applicability == "error" and report.external_link_store_error:
-        print(
-            f"check_traceability: ERROR — {report.external_link_store_error}; "
-            f"--gate {args.gate} measured nothing usable from the external store "
-            "(FAILURE, not a pass).",
-            file=sys.stderr,
-        )
-        return 1
-    if args.gate and report.applicability == "error":
-        print(
-            "check_traceability: ERROR — "
-            f"{report.id_bearing_artifacts_scanned} epic artifact(s) present but ZERO stable "
-            f"IDs parsed; --gate {args.gate} measured nothing (FAILURE, not a pass). "
-            "Stable IDs are KIND-SLUG-NNN, e.g. INV-order-001 (chief-wiggum#281)",
-            file=sys.stderr,
-        )
-        return 1
-
-    if args.gate == "soundness" and not report.soundness_ok_for_scope(args.gate_scope):
-        return 1
-    if args.gate == "coverage" and not report.coverage_ok:
-        return 1
-    return 0
+    _emit_cli_telemetry(report, epic_dir)
+    return _cli_gate_exit_code(report, args.gate, args.gate_scope)
 
 
 def _repo_from_epic_dir(epic_dir: str) -> str:

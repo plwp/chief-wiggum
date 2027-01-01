@@ -396,6 +396,28 @@ def test_cli_text_output(tmp_path, capsys):
     assert "# Traceability Audit" in capsys.readouterr().out
 
 
+def test_cli_requirements_gate_rejects_doc_only_target(tmp_path, capsys):
+    epic = _write_epic(tmp_path)
+    rc = ct.main([str(epic), "--target", str(tmp_path), "--gate", "requirements"])
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert captured.out == ""
+    assert captured.err == (
+        "Error: --gate requirements requires --source; --target resolves definitions only\n"
+    )
+
+
+def test_cli_invalid_schema_is_a_usage_error(tmp_path, capsys):
+    epic = _write_epic(tmp_path)
+    schema = tmp_path / "tim.json"
+    schema.write_text("{")
+    rc = ct.main([str(epic), "--schema", str(schema), "--format", "json"])
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert captured.out == ""
+    assert captured.err.startswith("Error: cannot load TIM schema: ")
+
+
 # --- emission/claim seam (#160) ----------------------------------------------
 
 
@@ -961,6 +983,26 @@ def test_cli_default_links_path_routes_through_sidecar_election(tmp_path, monkey
     assert not (src / "docs").exists()
 
 
+def test_cli_source_alone_scans_epics_in_elected_sidecar(tmp_path, monkeypatch, capsys):
+    import artifacts
+
+    monkeypatch.setenv("CHIEF_WIGGUM_USER_DIR", str(tmp_path / "cw-user"))
+    src = _src_guarding_ctr(tmp_path)
+    artifacts.elect(src, "sidecar")
+    epics_dir = artifacts.Resolver.resolve(src).epics_dir()
+    epics_dir.mkdir(parents=True)
+    _epic_with_ctr(epics_dir)
+
+    rc = ct.main(["--source", str(src), "--gate", "coverage", "--format", "json"])
+    captured = capsys.readouterr()
+    report = json.loads(captured.out)
+    assert rc == 0
+    assert captured.err == ""
+    assert report["applicability"] == "applicable"
+    assert report["coverage_ok"] is True
+    assert report["measured"] == {"id_bearing_artifacts": 1, "defined_ids": 1}
+
+
 # --- external trace-link store (#213 Phase C) ---------------------------------
 
 
@@ -1444,12 +1486,34 @@ def test_write_links_skipped_on_error_state(tmp_path, capsys):
     the near-miss epic's --write-links run must leave the sidecar untouched."""
     epic = _epic_with_near_miss_invariant(tmp_path)
     links_path = tmp_path / "links.json"
-    ct.main([str(epic), "--write-links", "--links", str(links_path), "--format", "json"])
-    capsys.readouterr()
-    assert not links_path.exists(), (
-        "the trace-links sidecar must never be written from a broken/error-state "
-        "scan (chief-wiggum#281)"
+    original = b'{"links": [], "version": 1}\n'
+    links_path.write_bytes(original)
+    rc = ct.main([str(epic), "--write-links", "--links", str(links_path), "--format", "json"])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert json.loads(captured.out)["outcome"] == "error"
+    assert captured.err == (
+        "check_traceability: --write-links skipped — --gate None did not pass "
+        "(sidecar left untouched)\n"
     )
+    assert links_path.read_bytes() == original
+
+
+def test_cli_report_only_records_measurement_findings_in_telemetry(tmp_path, monkeypatch):
+    repo = tmp_path / "orders"
+    epics_dir = repo / "docs" / "epics"
+    epics_dir.mkdir(parents=True)
+    epic = _epic_with_near_miss_invariant(epics_dir)
+    log = tmp_path / "factory.jsonl"
+    monkeypatch.setenv("CW_FACTORY_LOG", str(log))
+
+    assert ct.main([str(epic), "--format", "json"]) == 0
+    record = json.loads(log.read_text())
+    assert isinstance(record.pop("ts"), (float, int))
+    assert record == {
+        "event": "gate", "name": "check_traceability", "result": "fail",
+        "caught": 2, "repo": "orders",
+    }
 
 
 def test_write_links_sidecar_stamps_target_sha(tmp_path):
