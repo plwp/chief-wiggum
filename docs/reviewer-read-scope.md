@@ -65,6 +65,8 @@ can hide reads, as can read intentions not expressed in a recognized plan form. 
 native fence provides prevention where supported; the audit cannot make a
 prompt-only boundary safe against an adversarial reviewer.
 
+Response-plan extraction with the `_PLANNED_READ` regex (R-llm-first): LLM tried: a tool-free Claude Fable 5.2 call matched the existing extractor on all 16 synthetic responses in 9.81 seconds. Did not fit: the audit runs locally even on a failed consult. A model would add a provider round trip, token usage, and a dependency on provider availability to that path.
+
 An outside reference/read fails the consult without retry, including when
 found in an optional seat. It remains in the manifest on failure. A direct
 `--output response.md` invocation writes `response.md.repo-scope.json`; without
