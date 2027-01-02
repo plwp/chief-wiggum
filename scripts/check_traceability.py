@@ -732,6 +732,73 @@ def _scanner_version() -> str:
     )
 
 
+def _annotation_finding(ann: Annotation, src_ids: set[int], ext_ids: set[int], **extra) -> dict:
+    """One finding dict, tagged with where the annotation came from."""
+    if id(ann) in src_ids:
+        origin = ORIGIN_SOURCE
+    elif id(ann) in ext_ids:
+        origin = ORIGIN_EXTERNAL
+    else:
+        origin = ORIGIN_EPIC
+    return {**ann.to_dict(), "origin": origin, **extra}
+
+
+def _link_type_error(ann: Annotation, reference_ids: dict[str, str], link_types: dict) -> str | None:
+    """Validate a link to a known target against the TIM schema."""
+    rule = link_types.get(ann.verb)
+    if rule is None:
+        return f"unknown verb {ann.verb}"
+    if ann.source_kind not in rule["from"]:
+        return f"{ann.verb} cannot originate from {ann.source_kind}"
+    if reference_ids[ann.target] not in rule["to"]:
+        return f"{ann.verb} cannot target {reference_ids[ann.target]}"
+    return None
+
+
+def _collect_link_coverage(
+    report: TraceReport,
+    reference_ids: dict[str, str],
+    annotations: list[Annotation],
+    link_types: dict,
+    src_ids: set[int],
+    ext_ids: set[int],
+) -> tuple[set[str], set[str], dict[str, set[str]]]:
+    """Collect coverage from valid links and append findings for rejected links."""
+    realized: set[str] = set()      # BR ids with an incoming realizes
+    guarded: set[str] = set()       # CTR/INV with guards/ensures (code)
+    verified_kinds: dict[str, set[str]] = {}  # CTR/INV -> set of verifying source_kinds
+
+    for ann in annotations:
+        # Dangling: references an ID that isn't defined.
+        if ann.target not in reference_ids:
+            report.dangling.append(_annotation_finding(ann, src_ids, ext_ids))
+            continue
+        reason = _link_type_error(ann, reference_ids, link_types)
+        if reason is not None:
+            report.invalid_links.append(_annotation_finding(ann, src_ids, ext_ids, reason=reason))
+            continue
+        if ann.verb == "realizes":
+            # Only a realizes from a *defined* contract/invariant counts; a stray
+            # realizes with no declaring contract above it doesn't clear the orphan.
+            if ann.source_id and ann.source_id in reference_ids:
+                realized.add(ann.target)
+            else:
+                report.invalid_links.append(_annotation_finding(
+                    ann, src_ids, ext_ids, reason="realizes has no declaring contract/invariant source"
+                ))
+        elif ann.verb in ("guards", "ensures"):
+            guarded.add(ann.target)
+        elif ann.verb == "verifies":
+            verified_kinds.setdefault(ann.target, set()).add(ann.source_kind)
+    return realized, guarded, verified_kinds
+
+
+def _contract_is_tested(kinds: set[str], required: list[str] | None) -> bool:
+    if required:
+        return bool(kinds & set(required))
+    return bool(kinds)
+
+
 def build_report(
     defined: dict[str, str],
     annotations: list[Annotation],
@@ -766,77 +833,23 @@ def build_report(
     link_types = schema.get("link_types", {})
     coverage_requirements = coverage_requirements or {}
 
-    realized: set[str] = set()      # BR ids with an incoming realizes
-    guarded: set[str] = set()       # CTR/INV with guards/ensures (code)
-    verified_kinds: dict[str, set[str]] = {}  # CTR/INV -> set of verifying source_kinds
-
-    # Provenance is keyed by object identity, which is only sound because every
-    # Annotation stays referenced by `annotations` for the whole of this call —
-    # nothing is removed, so no id can be freed and reused underneath us. That
-    # is structural to this function, not luck. Identity is used in preference
-    # to an `origin` field on the dataclass because Annotation is serialized
-    # into the epic-model cache (see build_epic_model), and a reporting detail
-    # does not justify changing a cached on-disk format.
+    # Provenance is keyed by object identity. The list keeps each annotation
+    # alive throughout the call, and the serialized annotation stays the same.
     src_ids = source_annotations if source_annotations is not None else set()
     ext_ids = external_annotations if external_annotations is not None else set()
-
-    def _finding(ann: Annotation, **extra) -> dict:
-        """One finding dict, tagged with where the annotation came from."""
-        if id(ann) in src_ids:
-            origin = ORIGIN_SOURCE
-        elif id(ann) in ext_ids:
-            origin = ORIGIN_EXTERNAL
-        else:
-            origin = ORIGIN_EPIC
-        return {**ann.to_dict(), "origin": origin, **extra}
-
-    for ann in annotations:
-        # Dangling: references an ID that isn't defined.
-        if ann.target not in reference_ids:
-            report.dangling.append(_finding(ann))
-            continue
-        rule = link_types.get(ann.verb)
-        if rule is None:
-            report.invalid_links.append(_finding(ann, reason=f"unknown verb {ann.verb}"))
-            continue
-        # Validate source/target node types against the TIM schema.
-        if ann.source_kind not in rule["from"]:
-            report.invalid_links.append(
-                _finding(ann, reason=f"{ann.verb} cannot originate from {ann.source_kind}")
-            )
-            continue
-        if reference_ids[ann.target] not in rule["to"]:
-            report.invalid_links.append(
-                _finding(ann, reason=f"{ann.verb} cannot target {reference_ids[ann.target]}")
-            )
-            continue
-        if ann.verb == "realizes":
-            # Only a realizes from a *defined* contract/invariant counts; a stray
-            # realizes with no declaring contract above it doesn't clear the orphan.
-            if ann.source_id and ann.source_id in reference_ids:
-                realized.add(ann.target)
-            else:
-                report.invalid_links.append(
-                    _finding(ann, reason="realizes has no declaring contract/invariant source")
-                )
-        elif ann.verb in ("guards", "ensures"):
-            guarded.add(ann.target)
-        elif ann.verb == "verifies":
-            verified_kinds.setdefault(ann.target, set()).add(ann.source_kind)
+    realized, guarded, verified_kinds = _collect_link_coverage(
+        report, reference_ids, annotations, link_types, src_ids, ext_ids
+    )
 
     contracts = [i for i, k in defined.items() if k in ("CTR", "INV")]
     business_rules = [i for i, k in defined.items() if k == "BR"]
 
-    def _tested(cid: str) -> bool:
-        kinds = verified_kinds.get(cid, set())
-        required = coverage_requirements.get(cid)
-        if required:
-            return bool(kinds & set(required))
-        return bool(kinds)
-
     report.orphan_business_rules = sorted(b for b in business_rules if b not in realized)
     report.uncovered_contracts = sorted(c for c in contracts if c not in guarded)
-    report.untested_contracts = sorted(c for c in contracts if not _tested(c))
+    report.untested_contracts = sorted(
+        c for c in contracts
+        if not _contract_is_tested(verified_kinds.get(c, set()), coverage_requirements.get(c))
+    )
 
     if not annotations:
         report.warnings.append("no @cw-trace annotations found; reporting coverage as absent")

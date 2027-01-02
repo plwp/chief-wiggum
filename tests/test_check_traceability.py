@@ -118,6 +118,118 @@ def test_invalid_link_verb_node_mismatch():
     assert r.invalid_links and "cannot originate from code" in r.invalid_links[0]["reason"]
 
 
+def test_build_report_preserves_finding_priority_order_and_origin():
+    defined = {"BR-order-001": "BR"}
+    source = ct.Annotation("unknown", "CTR-missing-001", "order.py", 7, "code")
+    external = ct.Annotation("unknown", "CTR-missing-001", "order.py", 7, "code")
+    unknown_verb = _ann("unknown", "BR-order-001", "code")
+    wrong_source = _ann("verifies", "BR-order-001", "code")
+    wrong_target = _ann("verifies", "BR-order-001", "test")
+    unknown_declaring_id = ct.Annotation(
+        "realizes", "BR-order-001", "contracts.md", 9, "CTR", source_id="CTR-missing-002"
+    )
+
+    report = ct.build_report(
+        defined,
+        [source, unknown_verb, wrong_source, external, wrong_target, unknown_declaring_id],
+        SCHEMA,
+        source_annotations={id(source)},
+        external_annotations={id(source), id(external)},
+    ).to_dict()
+
+    assert report["dangling"] == [
+        {
+            "verb": "unknown", "target": "CTR-missing-001", "file": "order.py",
+            "line": 7, "source_kind": "code", "source_id": None, "origin": origin,
+        }
+        for origin in ("source", "external")
+    ]
+    assert report["invalid_links"] == [
+        {**unknown_verb.to_dict(), "origin": "epic", "reason": "unknown verb unknown"},
+        {**wrong_source.to_dict(), "origin": "epic", "reason": "verifies cannot originate from code"},
+        {**wrong_target.to_dict(), "origin": "epic", "reason": "verifies cannot target BR"},
+        {
+            **unknown_declaring_id.to_dict(), "origin": "epic",
+            "reason": "realizes has no declaring contract/invariant source",
+        },
+    ]
+    assert report["orphan_business_rules"] == ["BR-order-001"]
+
+
+def test_build_report_uses_repository_ids_for_links_and_local_ids_for_coverage():
+    defined = {
+        "INV-order-002": "INV", "CTR-order-003": "CTR", "BR-order-003": "BR",
+        "CTR-order-002": "CTR", "INV-order-001": "INV", "BR-order-002": "BR",
+        "BR-order-001": "BR",
+    }
+    repository_ids = {"BR-other-001": "BR", "CTR-other-001": "CTR", "INV-order-001": "BR"}
+    report = ct.build_report(
+        defined,
+        [
+            ct.Annotation("realizes", "BR-order-001", "contracts.md", 2, "CTR", "CTR-other-001"),
+            _ann("guards", "CTR-other-001", "code"),
+            _ann("ensures", "INV-order-001", "code"),
+            _ann("verifies", "INV-order-001", "test"),
+            _ann("verifies", "INV-order-001", "probe"),
+            _ann("verifies", "INV-order-002", "test"),
+            _ann("verifies", "CTR-order-002", "policy"),
+        ],
+        SCHEMA,
+        repository_ids=repository_ids,
+        coverage_requirements={
+            "INV-order-001": ["probe", "policy"],
+            "INV-order-002": ["probe"],
+            "CTR-order-002": [],
+        },
+    ).to_dict()
+
+    assert report["defined"] == defined
+    assert report["measured"] == {"id_bearing_artifacts": 0, "defined_ids": 7}
+    assert report["applicability"] == "applicable"
+    assert report["dangling"] == report["invalid_links"] == []
+    assert report["orphan_business_rules"] == ["BR-order-002", "BR-order-003"]
+    assert report["uncovered_contracts"] == ["CTR-order-002", "CTR-order-003", "INV-order-002"]
+    assert report["untested_contracts"] == ["CTR-order-003", "INV-order-002"]
+
+
+def test_build_report_reports_unparsed_artifacts_and_missing_annotations():
+    malformed = {"file": "invariants.md", "line": 3, "token": "INV-001"}
+    report = ct.build_report(
+        {}, [], SCHEMA,
+        id_bearing_artifacts=("invariants.md", "contracts.md"),
+        malformed_ids=(malformed,),
+    ).to_dict()
+
+    assert report["applicability"] == report["outcome"] == "error"
+    assert report["measured"] == {"id_bearing_artifacts": 2, "defined_ids": 0}
+    assert report["malformed_ids"] == [malformed]
+    assert report["unparsed_artifacts"] == [
+        {
+            "file": file,
+            "reason": "ID-bearing artifact present with content but ZERO parseable "
+                      "stable IDs (expected KIND-SLUG-NNN, e.g. INV-order-001)",
+        }
+        for file in ("invariants.md", "contracts.md")
+    ]
+    assert report["warnings"] == [
+        "no @cw-trace annotations found; reporting coverage as absent",
+        "2 epic artifact(s) present but ZERO stable IDs "
+        "parsed — the traceability graph is EMPTY BY BREAKAGE, not by cleanliness",
+    ]
+
+
+def test_build_report_with_repository_ids_and_no_local_artifacts_is_inapplicable():
+    report = ct.build_report({}, [], SCHEMA, repository_ids={"CTR-other-001": "CTR"}).to_dict()
+
+    assert report["applicability"] == report["outcome"] == "inapplicable"
+    assert report["measured"] == {"id_bearing_artifacts": 0, "defined_ids": 0}
+    assert report["unparsed_artifacts"] == []
+    assert report["warnings"] == [
+        "no @cw-trace annotations found; reporting coverage as absent",
+        "no contract/invariant/BR IDs defined in epic artifacts",
+    ]
+
+
 # --- gates + graceful -------------------------------------------------------
 
 
