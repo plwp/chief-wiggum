@@ -10,6 +10,7 @@ from pathlib import Path
 import consult_ai
 import providers
 import pytest
+from repo_read_scope import audit
 
 ANSWER = "Review complete: no correctness findings in the checked change."
 
@@ -501,3 +502,91 @@ def test_search_patterns_are_allowed_but_symlink_operands_fail(tmp_path, monkeyp
     capture_provider(monkeypatch, stream("link"))
     _, usage = consult_ai.consult_codex("Review", cwd=str(root))
     assert {"path": str(outside), "source": "command"} in usage.repo_scope["outside_reads"]
+
+
+# Characterization of `audit` itself: what it reports, in which order, and from which directory.
+
+
+def finding(path, source="command"):
+    return {"path": str(path.resolve()), "source": source}
+
+
+def audited(root, *commands, text=""):
+    return audit(str(root), "enforced", text, list(commands), observed=True)["outside_reads"]
+
+
+def test_audit_without_checkout_reports_no_scope():
+    for cwd in (None, ""):
+        assert audit(cwd, "enforced", "Plan: read ../x", ["cat ../x"], observed=True) == {
+            "scope": "none", "root": None, "audit": "unavailable", "outside_reads": []}
+
+
+@pytest.mark.parametrize("observed,label", [(True, "observed"), (False, "unavailable")])
+def test_audit_report_stores_scope_root_and_observation(tmp_path, observed, label):
+    for scope in ("requested", "enforced"):
+        assert audit(str(tmp_path / "sub" / ".."), scope, "", [], observed=observed) == {
+            "scope": scope, "root": str(tmp_path.resolve()), "audit": label, "outside_reads": []}
+
+
+def test_audit_ignores_urls_and_the_null_device(tmp_path):
+    assert audited(tmp_path, "cat https://example.test/../../../x /dev/null ../kept") == [
+        finding(tmp_path / "../kept")]
+
+
+def test_audit_lists_each_path_once_per_source_response_first(tmp_path):
+    assert audited(tmp_path, "cat ../b ../a .././b", "ls .././a",
+                   text="Plan: read ../a. Next: open .././a") == [
+        finding(tmp_path / "../a", "response"),
+        finding(tmp_path / "../b"), finding(tmp_path / "../a")]
+
+
+def test_audit_plan_keeps_bare_parent_and_drops_sentence_period(tmp_path):
+    assert audited(tmp_path, text="Plan: list .. then stop") == [
+        finding(tmp_path / "..", "response")]
+    assert audited(tmp_path, text="Plan: read /outside/notes.") == [
+        {"path": "/outside/notes", "source": "response"}]
+    assert audited(tmp_path, text="Plan: read /outside/notes...") == [
+        {"path": "/outside/notes", "source": "response"}]
+
+
+def test_audit_skips_only_the_command_it_cannot_parse(tmp_path):
+    assert audited(tmp_path, "cat ../lost\ncat 'unclosed", "cat ../kept") == [
+        finding(tmp_path / "../kept")]
+
+
+@pytest.mark.parametrize("wrappers,reported", [(5, True), (6, False)])
+def test_audit_follows_five_nested_shells(tmp_path, wrappers, reported):
+    for program in ("cat", "ls"):
+        command = f"{program} ../deep"
+        for _ in range(wrappers):
+            command = "sh -c " + shlex.quote(command)
+        assert audited(tmp_path, command) == ([finding(tmp_path / "../deep")] if reported else [])
+
+
+def test_audit_reads_only_the_inline_program_of_a_shell(tmp_path):
+    assert audited(tmp_path, "bash ../script.sh ../argument") == []
+    assert audited(tmp_path, "bash -l 'cat ../argument'") == []
+    assert audited(tmp_path, "zsh -lc 'cat ../first' ../argument -c 'cat ../second'") == [
+        finding(tmp_path / "../first")]
+
+
+def test_audit_directory_changes_follow_segments_and_stay_local(tmp_path):
+    (tmp_path / "a" / "b").mkdir(parents=True)
+    assert audited(tmp_path, "cd a && cd -P b && cat ../../../one") == [
+        finding(tmp_path / "../one")]
+    assert audited(tmp_path, "cd a/b -L && cat ../../../one") == [
+        finding(tmp_path / "../one")]
+    # A nested shell starts where its parent is, and its own cd does not leak back.
+    assert audited(tmp_path, "cd a; sh -c 'cat ../../two; cd b'; cat ../../three") == [
+        finding(tmp_path / "../two"), finding(tmp_path / "../three")]
+    # Neither does a cd leak into the next command.
+    assert audited(tmp_path, "cd a", "cat ../four") == [finding(tmp_path / "../four")]
+    # The last destination of a cd wins, and it is itself an audited operand.
+    assert audited(tmp_path, "cd a ..; cat five") == [
+        finding(tmp_path / ".."), finding(tmp_path / "../five")]
+
+
+def test_audit_reports_explicit_programs_outside_system_directories(tmp_path):
+    assert audited(tmp_path, "/usr/bin/env", "/bin/true", "/usr/bin/cat ../input",
+                   "../tool", "tool --path=../value") == [
+        finding(tmp_path / "../input"), finding(tmp_path / "../tool"), finding(tmp_path / "../value")]

@@ -237,71 +237,106 @@ def _shell_words(command: str):
         raise ValueError("Incomplete shell command")
 
 
+def _outside_path(value: str, root: Path, base: Path) -> str | None:
+    """Resolve a reference made from base; return it only if it leaves root."""
+    # URLs are not filesystem references. The caller excludes tool outputs.
+    if "://" in value or value == "/dev/null":
+        return None
+    resolved = (base / Path(value).expanduser()).resolve()
+    return None if resolved.is_relative_to(root) else str(resolved)
+
+
+def _planned_paths(text: str):
+    """Paths the response text says it will read."""
+    for match in _PLANNED_READ.finditer(text):
+        value = match.group("path")
+        yield value if value in {"..", "."} else value.rstrip(".")
+
+
+def _command_segments(command: str) -> list[list[str]]:
+    """Split a command at its operators; an unparsable command has no segments."""
+    try:
+        words = list(_shell_words(command))
+    except ValueError:
+        return []
+    segments = [[]]
+    for word in words:
+        if word in {"&&", ";", "||", "|", "&"}:
+            segments.append([])
+        else:
+            segments[-1].append(word)
+    return [segment for segment in segments if segment]
+
+
+def _inline_script(segment: list[str]) -> str | None:
+    """The program text a shell was given with a -c style flag, if any."""
+    for j in range(1, len(segment) - 1):
+        if segment[j].startswith("-") and "c" in segment[j]:
+            return segment[j + 1]
+    return None
+
+
+def _segment_paths(program: str, segment: list[str]):
+    """The values one simple (non-shell) command refers to as files."""
+    # System executables are runtime access. Audit complete operands,
+    # never path-looking substrings of expressions or glob patterns.
+    if str(Path(segment[0]).parent) not in {"/bin", "/usr/bin"}:
+        if _EXPLICIT_PATH.match(segment[0]):
+            yield segment[0]
+    if program in _READ_COMMANDS:
+        yield from _command_operands(program, segment[1:])
+        return
+    for arg in _non_reader_operands(program, segment[1:]):
+        value = arg.partition("=")[2] if arg.startswith("-") and "=" in arg else arg
+        if _plausible_explicit_path(value):
+            yield value
+
+
+def _directory_after_cd(args: list[str], current: Path) -> Path:
+    destinations = [arg for arg in args if not arg.startswith("-")]
+    if not destinations:
+        return current
+    return (current / Path(destinations[-1]).expanduser()).resolve()
+
+
+def _command_paths(command: str, base: Path, depth: int = 0):
+    """Yield (value, directory it is relative to), following shells and cd."""
+    if depth > 5:
+        return
+    current = base
+    for segment in _command_segments(command):
+        program = Path(segment[0]).name
+        if program in {"sh", "bash", "zsh", "dash"}:
+            script = _inline_script(segment)
+            if script is not None:
+                yield from _command_paths(script, current, depth + 1)
+            continue
+        for value in _segment_paths(program, segment):
+            yield value, current
+        if program == "cd":
+            current = _directory_after_cd(segment[1:], current)
+
+
+def _references(text: str, commands: list[str], root: Path):
+    """Every (value, source, base) to audit: response plans first, then commands."""
+    for value in _planned_paths(text):
+        yield value, "response", root
+    for command in commands:
+        for value, base in _command_paths(command, root):
+            yield value, "command", base
+
+
 def audit(cwd: str | None, scope: str, text: str, commands: list[str], *, observed: bool) -> dict:
     if not cwd:
         return no_scope()
     root = Path(cwd).resolve()
     findings = []
     seen = set()
-
-    def check(value: str, source: str, base: Path = root):
-        # URLs are not filesystem references. The caller excludes tool outputs.
-        if "://" in value or value == "/dev/null":
-            return
-        path = Path(value).expanduser()
-        resolved = (base / path).resolve()
-        if not resolved.is_relative_to(root) and (str(resolved), source) not in seen:
-            seen.add((str(resolved), source))
-            findings.append({"path": str(resolved), "source": source})
-
-    for match in _PLANNED_READ.finditer(text):
-        value = match.group("path")
-        check(value if value in {"..", "."} else value.rstrip("."), "response")
-
-    def command_paths(command: str, depth: int = 0, base: Path = root):
-        if depth > 5:
-            return
-        try:
-            words = list(_shell_words(command))
-        except ValueError:
-            return
-        segments = [[]]
-        for word in words:
-            if word in {"&&", ";", "||", "|", "&"}:
-                segments.append([])
-            else:
-                segments[-1].append(word)
-        current = base
-        for segment in segments:
-            if not segment:
-                continue
-            program = Path(segment[0]).name
-            if program in {"sh", "bash", "zsh", "dash"}:
-                for j in range(1, len(segment) - 1):
-                    if segment[j].startswith("-") and "c" in segment[j]:
-                        command_paths(segment[j + 1], depth + 1, current)
-                        break
-                continue
-            # System executables are runtime access. Audit complete operands,
-            # never path-looking substrings of expressions or glob patterns.
-            if str(Path(segment[0]).parent) not in {"/bin", "/usr/bin"}:
-                if _EXPLICIT_PATH.match(segment[0]):
-                    check(segment[0], "command", current)
-            if program in _READ_COMMANDS:
-                for arg in _command_operands(program, segment[1:]):
-                    check(arg, "command", current)
-            else:
-                for arg in _non_reader_operands(program, segment[1:]):
-                    value = arg.partition("=")[2] if arg.startswith("-") and "=" in arg else arg
-                    if _plausible_explicit_path(value):
-                        check(value, "command", current)
-            if program == "cd":
-                destinations = [arg for arg in segment[1:] if not arg.startswith("-")]
-                if destinations:
-                    current = (current / Path(destinations[-1]).expanduser()).resolve()
-
-    for command in commands:
-        command_paths(command)
+    for value, source, base in _references(text, commands, root):
+        path = _outside_path(value, root, base)
+        if path is not None and (path, source) not in seen:
+            seen.add((path, source))
+            findings.append({"path": path, "source": source})
     return {"scope": scope, "root": str(root),
             "audit": "observed" if observed else "unavailable", "outside_reads": findings}
 
